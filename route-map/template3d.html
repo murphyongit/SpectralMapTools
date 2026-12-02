@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectral Map tooth route</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a runner's planning sheet, clear and quick to read mid-practice.
+   IDEA: the Cartographer's model of Moldwood: the real level shapes in 3D, teeth glinting on it.
+   PICTURE: a full-height 3D model of the level with the solved route threaded through it, one jump per area.
+   COLOUR and TYPE: plum night ground, height-graded clay level, bone-gold teeth, mold-teal and flesh-pink routes; Rubik Dirt title, Rubik body.
+   LAYOUT: thin header with the headline time, 3D view left with area buttons and a cut-away slider, route and settings panel right; stacks under 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4ecf1,#120c17);--panel:light-dark(#fffafd,#1d1524);--ink:light-dark(#24142c,#f4eaf1);--mute:light-dark(#6f5c78,#b3a2bd);
+--line:light-dark(#e3d4de,#31253a);--tooth:#ffcf3f;--teal:light-dark(#0f9e84,#3ddbb5);--pink:light-dark(#d93a6a,#ff6f97);--blue:light-dark(#2a74d1,#73b6ff);--violet:light-dark(#7b4fd6,#b993ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 32px;padding:20px max(3vw,16px) 14px}
+h1{font:400 clamp(30px,4vw,46px)/1.05 "Rubik Dirt",Rubik,sans-serif;margin:0;text-wrap:balance}
+.sum{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline}
+.big{font-size:clamp(28px,3.4vw,40px);font-weight:700;color:var(--tooth);white-space:nowrap}
+.sub{color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;border-top:1px solid var(--line)}
+.mapcol{display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;padding:10px max(3vw,16px);align-items:center}
+.bar button,.seg button{font:500 14px Rubik,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer}
+.bar button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar .n{color:var(--tooth);font-weight:700;margin-left:6px}.bar button[aria-pressed=true] .n{color:inherit}
+.fig{position:relative;flex:1;min-height:min(74vh,780px);background:var(--bg);overflow:hidden;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-140%);font:700 12px Rubik,sans-serif;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:grid;place-items:center;background:var(--tooth);color:#2a1a00;box-shadow:0 2px 6px rgba(0,0,0,.4);white-space:nowrap}
+.lb.task{background:var(--violet);color:#fff}.lb.start{background:var(--teal);color:#032}.lb.far{opacity:.85}
+.lb .nm{font-weight:500;margin-left:6px;display:none}.lb.near .nm{display:inline}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;max-width:280px;box-shadow:0 6px 20px rgba(0,0,0,.3);display:none;z-index:3}
+.tip b{display:block;font-size:14px}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.tools button{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 13px Rubik,sans-serif;cursor:pointer;padding:0 10px}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cut{position:absolute;left:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;grid-template-columns:auto 160px auto;gap:10px;align-items:center;font-size:13px}
+.cut input{accent-color:var(--teal);width:100%}
+.cut output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.help{position:absolute;right:12px;bottom:12px;z-index:2;font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;max-width:260px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;z-index:4;background:var(--bg)}
+.play{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px max(3vw,16px);border-top:1px solid var(--line)}
+.play button{font:500 14px Rubik,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
+.play button[aria-pressed=true],.play button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play input[type=range]{flex:1 1 220px;accent-color:var(--tooth);height:28px}
+.play output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.play select{font:500 14px Rubik,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px}
+.play .now{flex-basis:100%;color:var(--mute);font-size:14px;min-height:21px}
+.play .now b{color:var(--ink);font-weight:500}
+.lb.warp{background:var(--violet);color:#fff;font-weight:700}.lb.warpx{background:var(--panel);color:var(--violet);border:2px solid var(--violet)}
+.lb.warp,.lb.warpx{opacity:.92}.lb.warp.far,.lb.warpx.far{display:none!important}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px max(3vw,16px) 14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend .dot{width:10px;height:10px;border-radius:50%}
+aside{display:flex;flex-direction:column;background:var(--panel);max-height:calc(min(74vh,780px) + 120px)}
+.seg{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.pane{overflow:auto;flex:1}
+ol.route{list-style:none;margin:0;padding:6px 0}
+ol.route li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 10px;padding:9px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+ol.route li:hover,ol.route li.on{background:color-mix(in srgb,var(--tooth) 12%,transparent)}
+.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--tooth);color:#2a1a00}
+.num.task{background:var(--violet);color:#fff}.num.start{background:var(--teal);color:#032}
+.nmx{font-weight:500}.how{grid-column:2/4;color:var(--mute);font-size:13px}
+.t{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-weight:500}
+.set{padding:8px 16px 16px}.set h3{font-size:13px;color:var(--mute);font-weight:500;margin:18px 0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:4px 10px;align-items:center;margin:8px 0}
+.row label{font-size:14px}.row output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.row input[type=range]{grid-column:1/3;width:100%;accent-color:var(--teal);height:28px}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:14px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--teal);flex:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.btns button{flex:1;font:500 14px Rubik,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btns button.pri{background:var(--tooth);border-color:var(--tooth);color:#2a1a00}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.notes{padding:18px max(3vw,16px) 28px;color:var(--mute);font-size:14px;max-width:1100px}.notes p{margin:6px 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.mapcol{border-right:0}aside{max-height:none}.fig{min-height:66vh}.help{display:none}}
+@media(max-width:600px){.cut{grid-template-columns:auto 1fr auto;right:68px}}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+</head>
+<body>
+<header>
+  <h1>Tooth route planner</h1>
+  <div class="sum"><span class="big" id="total">…</span><span class="sub" id="subline">Solving the route…</span></div>
+</header>
+<main>
+  <section class="mapcol">
+    <div class="bar" id="areas" role="toolbar" aria-label="Jump to area"></div>
+    <div class="fig" id="fig">
+      <div class="load" id="load">Loading the level model…</div>
+      <div id="labels"></div>
+      <div class="tip" id="tip"></div>
+      <div class="tools">
+        <button id="vTop" aria-pressed="false" title="Look straight down">Top</button>
+        <button id="vRoute" aria-pressed="true" title="Show the route">Route</button>
+        <button id="vExtra" aria-pressed="true" title="Shrines, props, bouncers">Extras</button>
+        <button id="vEdges" aria-pressed="true" title="Outline the geometry">Lines</button>
+      </div>
+      <label class="cut"><span>Cut away above</span><input type="range" id="cut" min="0" max="1000" value="1000"><output id="cutv">off</output></label>
+      <div class="help">Drag to orbit · right-drag or two fingers to pan · scroll or pinch to zoom · click a route step to fly there</div>
+    </div>
+    <div class="play" role="group" aria-label="Run playback">
+      <button id="pPlay" class="pri">Play run</button>
+      <input type="range" id="pScrub" min="0" max="1000" value="0" step="1" aria-label="Run time">
+      <output id="pTime">0.0s</output>
+      <label>Speed <select id="pSpeed"><option>0.25</option><option>0.5</option><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label>
+      <button id="pFollow" aria-pressed="false" title="Keep the camera on the player dot (you can still orbit and zoom)">Follow</button>
+      <div class="now" id="pNow">Press Play to watch the estimated run. The dot moves at the estimated speed for each leg and snaps through teleports.</div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--tooth)"></i>Tooth (route order)</span>
+      <span><i class="dot" style="background:var(--violet)"></i>Unlock step</span>
+      <span><i style="background:var(--teal)"></i>Bhop / strafe</span>
+      <span><i style="background:var(--pink)"></i>Prop fling</span>
+      <span><i style="background:var(--blue)"></i>Falling</span>
+      <span><i class="dot" style="background:var(--violet)"></i>Warp entrance (letter) → <i class="dot" style="background:transparent;border:2px solid var(--violet);margin-left:4px"></i>its exit</span>
+      <span><i style="background:var(--violet)"></i>Warp used by the route (arrows show direction)</span>
+      <span><i class="dot" style="background:#fff;box-shadow:0 0 0 3px var(--teal)"></i>Player (playback)</span>
+      <span><i style="background:#c9a6c0;opacity:.5"></i>Mold shapes (approximate)</span>
+      <span><i style="background:#e0485f"></i>Kill zone</span>
+    </div>
+  </section>
+  <aside>
+    <div class="seg"><button id="tRoute" aria-pressed="true">Route</button><button id="tSet" aria-pressed="false">Speeds &amp; options</button></div>
+    <div class="pane" id="pRoute"><ol class="route" id="route"></ol></div>
+    <div class="pane" id="pSet" hidden><div class="set" id="set"></div></div>
+    <div class="btns"><button class="pri" id="solve">Re-solve</button><button id="copy">Copy route</button></div>
+  </aside>
+</main>
+<section class="notes">
+  <p><b>The model.</b> Every wall, floor and platform is the game's own collision geometry. The developer-built rooms and walls are the exact triangles. The big organic mold pieces (majormold, moldbase, the polluted shrooms) are kept in a separate 1.6 GB file, so for now they're drawn as their bounding shapes, in lighter see-through clay. Use <b>Cut away above</b> to slice off ceilings and look into interiors.</p>
+  <p><b>How the times are estimated.</b> Physics comes from the player controller: gravity 20, jump speed 8 (1.6 u high), Gore Blast +15 u/s away from your aim (about 13 u when aimed down at a jump's peak), falling capped at 50 u/s, grapple range 20. Ground legs follow real paths worked out through the level's collision (a 1 to 2 u voxel grid): they go around rocks and walls and through doorways, may drop off ledges freely, and only climb where there's ground to stand on, with a heavy penalty for climbing through open air (blast or grapple). Prop flings fly the straight line over obstacles. Climbing costs extra, and falling happens alongside horizontal travel. <b>Prop flinging only becomes available after you get the slime grapple from the Hidden Toad</b>, so every leg before that point is bhop only. Treat the total as a ballpark and the order as the useful part.</p>
+  <p><b>Unlock steps.</b> The Hidden Toad gives the slime grapple (talk to it twice). Romo's tooth needs you to talk to Romo, visit the other hive hut, then come back. The hidden hut needs the mold switch. The sky tooth needs the PurifyingMolds frame puzzle, which opens the well portal. To leave the sky, fall off the island and the out-of-bounds trigger drops you above Moldwood. Plasticine Membrane is included because it's reachable, even though the game counts it as Advanced Shroom Wall.</p>
+</section>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './OrbitControls.js';
+{
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ===================== zones =====================
+const ZONES = [
+  {id:'moldwood', name:'Moldwood', y:[-420,-60]},
+  {id:'moldisland', name:'Inside Mold Island', box:[0,90,-560,-440,-260,-140], y:[-520,-470]},
+  {id:'mushroom', name:'Inside the Mushroom', box:[100,170,-500,-400,-330,-240], y:[-500,-410]},
+  {id:'depths', name:'Sporous Cave & Depths', box:[300,600,-760,-560,-460,-100], y:[-720,-600]},
+  {id:'membrane', name:'Membrane', box:[-260,-120,-720,-640,-560,-300], y:[-700,-660]},
+  {id:'bognus', name:'Bognus Channel', box:[-1e9,1e9,-1300,-1000,-1e9,1e9], y:[-1190,-1050]},
+  {id:'sky', name:'Purifying Well (sky)', box:[-1e9,1e9,39000,41000,-1e9,1e9], y:[39980,40110]},
+];
+function zoneOf(p){
+  for (let i = 1; i < ZONES.length; i++){ const b = ZONES[i].box;
+    if (p[0]>=b[0]&&p[0]<=b[1]&&p[1]>=b[2]&&p[1]<=b[3]&&p[2]>=b[4]&&p[2]<=b[5]) return ZONES[i].id; }
+  return p[1] < -560 ? null : 'moldwood';
+}
+
+// ===================== settings =====================
+const S = {bhop:22, fling:120, flingSetup:2.5, flingMin:50, carry:true, climb:6, path:1.3, door:1.0, warp:0.3, pickup:0.3,
+  tStriker:15, tBozot:30, tBegsplat:60, tPuzzle:20, tToad:8, plasticine:true, unlocks:true, haveGrapple:false, start:'spawn'};
+S.path = 1.1;
+try { Object.assign(S, JSON.parse(localStorage.getItem('smroute3d2') || '{}')); } catch (e) {}
+const SLIDERS = [
+  ['Movement', [['bhop','Bhop / strafe speed',8,60,1,'u/s'],['fling','Prop fling speed',60,200,5,'u/s'],['flingSetup','Fling setup time',0.5,6,0.1,'s'],
+    ['flingMin','Only fling legs longer than',10,200,5,'u'],['climb','Climb rate (jump, blast, grapple)',2,20,0.5,'u/s'],['path','Extra path factor (strafe lines, small bumps)',1,1.6,0.05,'×']]],
+  ['Interactions', [['door','Teleport door use',0,3,0.1,'s'],['pickup','Tooth pickup',0,2,0.1,'s']]],
+  ['Challenge and task time', [['tToad','Get the slime grapple (Hidden Toad)',0,30,1,'s'],['tStriker','Kill the Gore Castle striker',0,90,1,'s'],['tBozot','Bozot speed challenge',0,180,5,'s'],
+    ['tBegsplat','Begsplat score challenge',0,300,5,'s'],['tPuzzle','PurifyingMolds frame puzzle',0,120,5,'s']]],
+];
+function buildSettings(){
+  let h = '';
+  for (const [title, rows] of SLIDERS){
+    h += `<h3>${title}</h3>`;
+    for (const [k, label, mn, mx, st, u] of rows)
+      h += `<div class="row"><label for="s_${k}">${label}</label><output id="o_${k}">${S[k]} ${u}</output><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" value="${S[k]}" data-k="${k}" data-u="${u}"></div>`;
+  }
+  h += `<h3>Options</h3>
+  <label class="chk"><input type="checkbox" id="c_haveGrapple" ${S.haveGrapple?'checked':''}>Already have the slime grapple (skip the Hidden Toad)</label>
+  <label class="chk"><input type="checkbox" id="c_carry" ${S.carry?'checked':''}>Carry a prop between flings (off: detour to the nearest prop)</label>
+  <label class="chk"><input type="checkbox" id="c_plasticine" ${S.plasticine?'checked':''}>Include Plasticine Membrane (reachable, but doesn't count)</label>
+  <label class="chk"><input type="checkbox" id="c_unlocks" ${S.unlocks?'checked':''}>Include unlock steps (Romo visits, mold switch, frame puzzle)</label>
+  <h3>Start</h3>
+  <label class="chk"><input type="radio" name="st" value="spawn" ${S.start==='spawn'?'checked':''}>New-game spawn by the Cartographer's house</label>
+  <label class="chk"><input type="radio" name="st" value="free" ${S.start==='free'?'checked':''}>Free start (begin wherever is best)</label>`;
+  $('set').innerHTML = h;
+  $('set').addEventListener('input', e => {
+    const t = e.target;
+    if (t.type === 'range'){ S[t.dataset.k] = +t.value; $('o_' + t.dataset.k).textContent = t.value + ' ' + t.dataset.u; }
+    else if (t.type === 'checkbox') S[t.id.slice(2)] = t.checked;
+    else if (t.type === 'radio') S.start = t.value;
+    try { localStorage.setItem('smroute3d2', JSON.stringify(S)); } catch (e) {}
+    queueSolve();
+  });
+}
+
+// ===================== route graph =====================
+const WARP_TAGS = {}; { let k = 0; DATA.warps.forEach((w, i) => { if (w.active || w.name === 'PurifyingWellPortal') WARP_TAGS[i] = String.fromCharCode(65 + k++); }); }
+const warpTag = i => WARP_TAGS[i] || '?';
+const fall = h => h <= 62.5 ? Math.sqrt(h / 10) : 2.5 + (h - 62.5) / 50;   // g = 20, cap 50 u/s
+const dist2 = (a, b) => Math.hypot(a[0]-b[0], a[2]-b[2]);
+function nearestProp(p){
+  let best = Infinity; const z = zoneOf(p);
+  for (const q of DATA.props) if (zoneOf(q.a) === z) best = Math.min(best, Math.hypot(q.a[0]-p[0], q.a[1]-p[1], q.a[2]-p[2]));
+  return best;
+}
+const PATHS = (DATA.paths && DATA.paths.pairs) || {};
+function legPath(A, B){ return PATHS[A.id + '|' + B.id] || null; }
+const PATHED = new Set(); for (const k in PATHS){ const [x, y] = k.split('|'); PATHED.add(x); PATHED.add(y); }
+function move(A, B, canFling){
+  const a = A.p, b = B.p, P = legPath(A, B), dy = b[1] - a[1];
+  if (!P && PATHED.has(A.id) && PATHED.has(B.id)) return {t: Infinity, how: 'sealed'};   // no way through on foot (sealed room, reached by teleport)
+  // ground route: real path through the level when we have one, otherwise straight line with a detour allowance
+  const h = P ? P[0] * S.path : dist2(a, b) * S.path * 1.2, up = P ? P[1] : Math.max(0, dy), dn = P ? P[2] : Math.max(0, -dy);
+  const th = h / S.bhop, tfall = fall(dn);
+  let t = Math.max(th, tfall) + up / S.climb, how = tfall > th && dn > 6 ? 'fall' : 'bhop';
+  // a prop fling flies over obstacles, so it uses the straight line
+  const ds = dist2(a, b);
+  if (canFling && ds >= S.flingMin){
+    let extra = 0;
+    if (!S.carry){ const np = nearestProp(a); extra = isFinite(np) && np < 120 ? np * S.path / S.bhop : Infinity; }
+    let tf = S.flingSetup + extra + ds * 1.05 / S.fling;
+    tf = dy > 0 ? tf + dy / Math.max(S.climb, S.fling * 0.25) : Math.max(tf, fall(-dy));
+    if (tf < t){ t = tf; how = 'fling'; }
+  }
+  return {t, how};
+}
+let G = null;
+function floyd(nodes, edges, canFling, portal){
+  const N = nodes.length, D = new Float64Array(N*N).fill(Infinity), NX = new Int32Array(N*N).fill(-1), H = new Array(N*N);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){
+    if (i === j){ D[i*N+j] = 0; NX[i*N+j] = j; continue; }
+    if (nodes[i].zone && nodes[i].zone === nodes[j].zone){ const m = move(nodes[i], nodes[j], canFling); D[i*N+j] = m.t; NX[i*N+j] = j; H[i*N+j] = m.how; }
+  }
+  for (const [a, b, c, how, nm, isPortal] of edges) if ((portal || !isPortal) && c < D[a*N+b]){ D[a*N+b] = c; NX[a*N+b] = b; H[a*N+b] = how + ':' + nm; }
+  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++){ const dik = D[i*N+k]; if (dik === Infinity) continue;
+    for (let j = 0; j < N; j++){ const v = dik + D[k*N+j]; if (v < D[i*N+j]){ D[i*N+j] = v; NX[i*N+j] = NX[i*N+k]; } } }
+  return {D, NX, H, fling: canFling};
+}
+function buildGraph(){
+  const nodes = [], targets = [];
+  const add = o => { o.i = nodes.length; o.zone = zoneOf(o.p); nodes.push(o); return o; };
+  const start = add({id:'start', name:'Spawn', p:DATA.start, kind:'start'});
+  const byKey = {};
+  for (const t of DATA.teeth){
+    if (t.key === 'PlasticineMembrane' && !S.plasticine) continue;
+    byKey[t.key] = add({id:'t:' + t.key, name:t.name, p:t.p, kind:'tooth', task: t.task ? S[t.task] : 0, note:t.note, key:t.key});
+    targets.push(byKey[t.key].i);
+  }
+  let grapple = -1;
+  if (!S.haveGrapple){ const g = add({id:'g', name:'Get the slime grapple (Hidden Toad)', p:DATA.toad, kind:'task', task:S.tToad, note:'Talk to the toad twice; prop flinging works from here on', key:'Grapple'}); targets.push(g.i); grapple = g.i; }
+  const prec = [];
+  if (S.unlocks){
+    for (const u of DATA.unlocks){ const n = add({id:'u:' + u.key, name:u.name, p:u.p, kind:'task', task: u.task ? S[u.task] : 1, note:u.note, key:u.key}); targets.push(n.i); byKey[u.key] = n; }
+    for (const [a, b] of DATA.prec) if (byKey[a] && byKey[b]) prec.push([byKey[a].i, byKey[b].i]);
+  }
+  const edges = [];
+  DATA.warps.forEach((w, wi) => {
+    if (!w.active && w.name !== 'PurifyingWellPortal') return;
+    const e = add({id:'wa:' + wi, name: (w.kind === 'door' ? 'Teleport door ' : 'Warp ') + warpTag(wi), p:w.a, kind:'warpA', w:wi});
+    const x = add({id:'wb:' + wi, name: 'Exit ' + warpTag(wi) + (w.dest ? ' (' + w.dest + ')' : ''), p:w.b, kind:'warpB', w:wi});
+    edges.push([e.i, x.i, w.kind === 'door' ? S.door : S.warp, w.kind === 'door' ? 'door' : 'warp', w.name, w.name === 'PurifyingWellPortal']);
+  });
+  const back = add({id:'back', name:'Back above Moldwood', p:[24.1, -34.0, -267.0], kind:'warpB'});
+  for (const n of nodes) if (n.zone === 'sky') edges.push([n.i, back.i, fall(Math.max(0, n.p[1] - 39938)) + 0.3, 'falloff', 'Fall off the sky island']);
+  // four matrices: [have grapple][well portal open]; the portal opens once the frame puzzle is done
+  const puzzle = byKey.Puzzle && byKey.Puzzle.kind === 'task' ? byKey.Puzzle.i : -1;
+  const Ms = [[null, null], [null, null]];
+  for (const f of [0, 1]) for (const po of [0, 1]){
+    if (f === 0 && S.haveGrapple) continue; if (po === 0 && puzzle < 0) continue;
+    Ms[f][po] = floyd(nodes, edges, !!f, !!po);
+  }
+  if (S.haveGrapple) Ms[0] = Ms[1]; if (puzzle < 0){ Ms[0][0] = Ms[0][1]; Ms[1][0] = Ms[1][1]; }
+  G = {nodes, targets, prec, N: nodes.length, Ms, start: start.i, grapple, puzzle};
+}
+function path(M, i, j){ const out = [i]; let g = 0; while (i !== j && g++ < 500){ i = M.NX[i*G.N+j]; if (i < 0) break; out.push(i); } return out; }
+
+// ===================== solver =====================
+function walk(r, fn){
+  let prev = S.start === 'spawn' ? G.start : -1, fl = S.haveGrapple, po = G.puzzle < 0;
+  for (const v of r){ const M = G.Ms[+fl][+po]; fn(prev, v, M); if (v === G.grapple) fl = true; if (v === G.puzzle) po = true; prev = v; }
+}
+function cost(r){
+  let c = 0; const {N, nodes} = G;
+  walk(r, (prev, v, M) => { if (prev >= 0) c += M.D[prev*N+v]; c += (nodes[v].task || 0) + (nodes[v].kind === 'tooth' ? S.pickup : 0); });
+  return c;
+}
+function valid(r){ const pos = new Map(r.map((v, i) => [v, i])); for (const [a, b] of G.prec) if (pos.get(a) > pos.get(b)) return false; return true; }
+function greedy(){
+  const left = new Set(G.targets), r = []; let cur = S.start === 'spawn' ? G.start : null, fl = S.haveGrapple, po = G.puzzle < 0;
+  while (left.size){
+    let best = null, bc = Infinity; const M = G.Ms[+fl][+po];
+    for (const v of left){
+      if (G.prec.some(([a, b]) => b === v && left.has(a))) continue;
+      const c = cur === null ? Math.random() : M.D[cur*G.N+v] + Math.random() * 0.01;
+      if (c < bc){ bc = c; best = v; }
+    }
+    r.push(best); left.delete(best); cur = best; if (best === G.grapple) fl = true; if (best === G.puzzle) po = true;
+  }
+  return r;
+}
+function improve(r){
+  let best = cost(r), better = true, guard = 0;
+  while (better && guard++ < 200){
+    better = false; const n = r.length;
+    for (let len = 1; len <= 3; len++) for (let i = 0; i + len <= n; i++) for (let j = 0; j <= n - len; j++){
+      if (j === i) continue;
+      const seg = r.slice(i, i + len), rest = r.slice(0, i).concat(r.slice(i + len)), cand = rest.slice(0, j).concat(seg, rest.slice(j));
+      if (!valid(cand)) continue; const c = cost(cand); if (c < best - 1e-9){ best = c; r = cand; better = true; }
+    }
+    for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++){
+      const cand = r.slice(0, i).concat(r.slice(i, j + 1).reverse(), r.slice(j + 1));
+      if (!valid(cand)) continue; const c = cost(cand); if (c < best - 1e-9){ best = c; r = cand; better = true; }
+    }
+  }
+  return r;
+}
+function perturb(r){
+  const n = r.length, a = 1 + Math.floor(Math.random() * (n - 3)), b = a + 1 + Math.floor(Math.random() * (n - a - 2)), c = b + 1 + Math.floor(Math.random() * (n - b - 1));
+  const cand = r.slice(0, a).concat(r.slice(b, c), r.slice(a, b), r.slice(c)); return valid(cand) ? cand : r.slice();
+}
+let seed = 1; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+Math.random = rnd;
+let solved = null, legs = [];
+function solve(){
+  seed = 12345; buildGraph();
+  let best = improve(greedy()), bc = cost(best);
+  for (let k = 0; k < 120; k++){ const r = k % 4 === 0 ? improve(greedy()) : improve(perturb(best)); const c = cost(r); if (c < bc){ bc = c; best = r; } }
+  solved = {r: best, total: bc};
+  renderRoute(); buildRoute3D(); buildMarkers();
+}
+let qt = 0; function queueSolve(){ clearTimeout(qt); $('subline').textContent = 'Re-solving…'; qt = setTimeout(solve, 120); }
+
+// ===================== route list =====================
+const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1) + 's'; };
+const HOW = {bhop:'bhop', fling:'prop fling', fall:'fall'};
+function describe(M, pth){
+  const parts = [];
+  for (let k = 0; k + 1 < pth.length; k++){
+    const h = M.H[pth[k]*G.N + pth[k+1]] || '';
+    const wn = G.nodes[pth[k]].w; parts.push(h.startsWith('door:') ? 'door ' + warpTag(wn) : h.startsWith('warp:') ? 'warp ' + warpTag(wn) : h.startsWith('falloff:') ? 'fall off the sky' : (HOW[h] || h));
+  }
+  return parts.filter((x, i) => x !== parts[i - 1]).join(' → ');
+}
+function renderRoute(){
+  const {r, total} = solved, nodes = G.nodes;
+  legs = []; let h = '', tooth = 0, run = 0;
+  if (S.start === 'spawn') h += `<li data-i="${G.start}"><span class="num start">S</span><span class="nmx">Spawn</span><span class="t">0.0s</span><span class="how">by the Cartographer's house</span></li>`;
+  for (const n of nodes) n.order = null;
+  walk(r, (prev, v, M) => {
+    const n = nodes[v], pth = prev < 0 ? [v] : path(M, prev, v), leg = prev < 0 ? 0 : M.D[prev*G.N+v];
+    run += leg + (n.task || 0) + (n.kind === 'tooth' ? S.pickup : 0);
+    legs.push({from: prev, to: v, pth, M});
+    const isTooth = n.kind === 'tooth'; if (isTooth) tooth++;
+    n.order = isTooth ? tooth : '★';
+    const how = (prev < 0 ? 'start here' : describe(M, pth) + ` · ${fmt(leg)}`) + (n.task ? ` · task ${fmt(n.task)}` : '') + (n.note ? ` · ${n.note}` : '');
+    h += `<li data-i="${v}"><span class="num ${isTooth ? '' : 'task'}">${n.order}</span><span class="nmx">${esc(n.name)}</span><span class="t">${fmt(run)}</span><span class="how">${esc(how)}</span></li>`;
+  });
+  $('route').innerHTML = h; $('total').textContent = fmt(total);
+  const flings = legs.filter(l => describe(l.M, l.pth).includes('fling')).length;
+  $('subline').textContent = `${tooth} teeth · estimated · ${flings} prop-fling legs · ${S.haveGrapple ? 'slime grapple from the start' : 'flinging unlocks at the Hidden Toad'}`;
+  const counts = {}; for (const v of r) if (nodes[v].kind === 'tooth') counts[nodes[v].zone] = (counts[nodes[v].zone] || 0) + 1;
+  for (const b of $('areas').children) b.querySelector('.n').textContent = counts[b.dataset.z] || '';
+}
+$('route').addEventListener('click', e => {
+  const li = e.target.closest('li'); if (!li) return;
+  const n = G.nodes[+li.dataset.i]; flyTo(n.p, 45);
+  for (const x of $('route').children) x.classList.toggle('on', x === li);
+});
+
+// ===================== 3D scene =====================
+const fig = $('fig');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.localClippingEnabled = true;
+fig.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 6000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.maxDistance = 2500;
+const W = p => new THREE.Vector3(p[0], p[1], -p[2]);   // Unity (left-handed) -> three (right-handed)
+const hemi = new THREE.HemisphereLight(0xffe9f5, 0x2a1830, 1.15); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.35); sun.position.set(0.5, 1, 0.3); scene.add(sun);
+const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e9);
+const groups = {level: new THREE.Group(), edges: new THREE.Group(), route: new THREE.Group(), marks: new THREE.Group(), extras: new THREE.Group()};
+for (const g of Object.values(groups)) scene.add(g);
+function themeColors(){
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
+  return dark ? {bg:0x120c17, fog:0x120c17, lo:[0.20,0.14,0.27], hi:[0.86,0.66,0.78], edge:0x000000, edgeOp:0.35}
+              : {bg:0xf4ecf1, fog:0xf4ecf1, lo:[0.55,0.47,0.60], hi:[0.98,0.86,0.92], edge:0x3b2445, edgeOp:0.25};
+}
+let TC = themeColors();
+function applyTheme(){ TC = themeColors(); scene.background = new THREE.Color(TC.bg); scene.fog = new THREE.Fog(TC.fog, 300, 1400); recolor(); }
+const zoneRangeY = y => y > 39000 ? ZONES[6].y : y < -1000 ? ZONES[5].y : y < -560 ? [-720, -600] : [-520, -80];
+let levelMeshes = [];
+function recolor(){
+  for (const m of levelMeshes){
+    const pos = m.geometry.attributes.position, col = m.geometry.attributes.color, kind = m.userData.kind;
+    for (let i = 0; i < pos.count; i++){
+      const y = pos.getY(i), [a, b] = zoneRangeY(y), t = Math.min(1, Math.max(0, (y - a) / (b - a)));
+      let r = TC.lo[0] + (TC.hi[0] - TC.lo[0]) * t, g = TC.lo[1] + (TC.hi[1] - TC.lo[1]) * t, bl = TC.lo[2] + (TC.hi[2] - TC.lo[2]) * t;
+      if (kind === 1){ r = r * 0.85 + 0.05; g = g * 0.9 + 0.06; bl = bl * 0.9 + 0.05; }
+      col.setXYZ(i, r, g, bl);
+    }
+    col.needsUpdate = true;
+  }
+  for (const e of groups.edges.children){ e.material.color.set(TC.edge); e.material.opacity = TC.edgeOp; }
+}
+async function loadLevel(){
+  // the model is stored as base64 text (the host serves text, not raw binary)
+  const res = await fetch('level.txt');
+  const reader = res.body.getReader(), chunks = []; let got = 0;
+  for (;;){ const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length;
+    $('load').textContent = `Loading the level model… ${(got / 1e6).toFixed(1)} of about 3.5 MB`; }
+  const txt = new Uint8Array(got); let o = 0; for (const c of chunks){ txt.set(c, o); o += c.length; }
+  const bin = atob(new TextDecoder().decode(txt)); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const dv = new DataView(buf.buffer); let off = 0;
+  for (let cat = 0; cat < 5; cat++){
+    const nv = dv.getUint32(off, true), nt = dv.getUint32(off + 4, true); off += 8;
+    const V = new Float32Array(buf.buffer.slice(off, off + nv * 12)); off += nv * 12;
+    const F = new Uint32Array(buf.buffer.slice(off, off + nt * 12)); off += nt * 12;
+    if (!nv || !nt) continue;
+    for (let i = 2; i < V.length; i += 3) V[i] = -V[i];
+    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(V, 3)); geo.setIndex(new THREE.BufferAttribute(F, 1));
+    geo = geo.toNonIndexed(); geo.computeVertexNormals();
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
+    const kill = cat === 3, approx = cat === 2;
+    const mat = new THREE.MeshLambertMaterial({vertexColors: !kill, color: kill ? 0xe0485f : 0xffffff, side: THREE.DoubleSide, clippingPlanes:[clip],
+      transparent: kill || approx, opacity: kill ? 0.55 : approx ? 0.42 : 1, depthWrite: !(kill || approx)});
+    const mesh = new THREE.Mesh(geo, mat); mesh.userData.kind = cat; groups.level.add(mesh); levelMeshes.push(mesh);
+    if (cat === 0 || cat === 1 || cat === 2){
+      const eg = new THREE.EdgesGeometry(geo, 28);
+      groups.edges.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color:0, transparent:true, opacity:0.3, clippingPlanes:[clip]})));
+    }
+  }
+  applyTheme(); $('load').remove(); jumpArea('moldwood');
+}
+
+// markers
+const raycastTargets = [];
+const geoOct = new THREE.OctahedronGeometry(1.6), geoSmall = new THREE.OctahedronGeometry(0.8), geoBox = new THREE.BoxGeometry(1.2, 1.2, 1.2), geoCone = new THREE.ConeGeometry(0.9, 1.6, 8), geoRing = new THREE.TorusGeometry(2.2, 0.35, 8, 24);
+const mat = c => new THREE.MeshBasicMaterial({color:c, clippingPlanes:[clip]});
+const M_TOOTH = mat(0xffcf3f), M_TASK = mat(0xb993ff), M_START = mat(0x3ddbb5), M_SHRINE = mat(0xf2e6ee), M_PROP = mat(0xa8a0b4), M_BOUNCE = mat(0x3ddbb5), M_WARP = mat(0xb993ff), M_BAD = mat(0xff6f97);
+function addMark(group, geo, m, p, info, scale = 1){
+  const o = new THREE.Mesh(geo, m); o.position.copy(W(p)); o.scale.setScalar(scale); o.userData = info; group.add(o); raycastTargets.push(o); return o;
+}
+function beam(group, p, color, h = 14){
+  const g = new THREE.CylinderGeometry(0.12, 0.12, h, 6); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.55, clippingPlanes:[clip]}));
+  o.position.copy(W(p)).add(new THREE.Vector3(0, h / 2, 0)); group.add(o);
+}
+let labelEls = [];
+function buildMarkers(){
+  for (const o of [...groups.marks.children]){ groups.marks.remove(o); }
+  raycastTargets.length = 0; $('labels').innerHTML = ''; labelEls = [];
+  const lab = (p, text, cls, name) => { const d = document.createElement('div'); d.className = 'lb ' + cls; d.innerHTML = `${esc(text)}<span class="nm">${esc(name)}</span>`; $('labels').appendChild(d); labelEls.push({el:d, v:W(p).add(new THREE.Vector3(0, 3, 0)), farD: cls.startsWith('warp') ? 380 : 1200}); };
+  if (S.start === 'spawn'){ const sp = G.nodes[G.start]; addMark(groups.marks, geoOct, M_START, sp.p, {title:'Spawn', p:sp.p}); lab(sp.p, 'S', 'start', 'Spawn'); }
+  for (const n of G.nodes){
+    if (n.kind !== 'tooth' && n.kind !== 'task') continue;
+    const isT = n.kind === 'tooth';
+    addMark(groups.marks, geoOct, isT ? M_TOOTH : M_TASK, n.p, {title:n.name, sub:(n.note || '') + (n.task ? ` Task about ${n.task}s.` : ''), p:n.p});
+    beam(groups.marks, n.p, isT ? 0xffcf3f : 0xb993ff);
+    lab(n.p, n.order ?? '', isT ? '' : 'task', n.name);
+  }
+  for (const u of DATA.unreachable){ addMark(groups.marks, geoSmall, M_BAD, u.p, {title:u.name + ' (unobtainable)', sub:u.note, p:u.p}, 1.4); }
+  DATA.warps.forEach((w, wi) => {
+    if (!w.active && w.name !== 'PurifyingWellPortal') return;
+    const tag = warpTag(wi), what = w.kind === 'door' ? 'Teleport door' : 'Warp';
+    const r = addMark(groups.marks, geoRing, M_WARP, w.a, {title:`${what} ${tag}` + (w.mult !== 1 ? ` (×${w.mult} speed)` : '') + (w.name === 'PurifyingWellPortal' ? ' (opens after the frame puzzle)' : ''), sub: 'Entrance. Comes out at exit ' + tag + (w.dest ? ', ' + w.dest : '') + '.', p:w.a});
+    r.rotation.x = Math.PI / 2;
+    addMark(groups.marks, geoExit, M_EXIT, w.b, {title:`Exit of ${what.toLowerCase()} ${tag}`, sub:'You come out here.', p:w.b});
+    lab(w.a, tag + ' ▸', 'warp', w.dest ? 'to ' + w.dest : '');
+    lab(w.b, '▸ ' + tag, 'warpx', 'exit');
+    const A = W(w.a), B = W(w.b);
+    if (A.distanceTo(B) < 700) arrowArc(groups.marks, A, B, 0xb993ff, 0.18, 0.55);
+  });
+}
+const geoExit = new THREE.CylinderGeometry(1.6, 1.6, 0.35, 20), M_EXIT = new THREE.MeshBasicMaterial({color:0xb993ff, transparent:true, opacity:0.5, clippingPlanes:[clip]});
+const geoArrow = new THREE.ConeGeometry(1, 2.4, 10), UP = new THREE.Vector3(0, 1, 0);
+function arrowArc(group, A, B, color, r, opacity){
+  const d = A.distanceTo(B), mid = A.clone().lerp(B, 0.5); mid.y = Math.max(A.y, B.y) + Math.min(60, d * 0.22 + 4);
+  const curve = new THREE.QuadraticBezierCurve3(A, mid, B), m = new THREE.MeshBasicMaterial({color, transparent: opacity < 1, opacity, clippingPlanes:[clip]});
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, r, 6, false), m));
+  const n = d > 120 ? 3 : d > 30 ? 2 : 1;
+  for (let k = 1; k <= n; k++){ const t = k / (n + 1), c = new THREE.Mesh(geoArrow, m);
+    c.position.copy(curve.getPoint(t)); c.quaternion.setFromUnitVectors(UP, curve.getTangent(t).normalize()); c.scale.setScalar(r * 5); group.add(c); }
+}
+function buildExtras(){
+  for (const c of DATA.checkpoints) addMark(groups.extras, geoSmall, M_SHRINE, c.a, {title:'Fungal shrine (checkpoint)', p:c.a});
+  for (const q of DATA.props) addMark(groups.extras, geoBox, M_PROP, q.a, {title:'Carryable ' + q.type, p:q.a});
+  for (const b of DATA.bouncers) addMark(groups.extras, geoCone, M_BOUNCE, b.a, {title:'Bouncer', p:b.a});
+}
+// geometry of one step of a leg (shared by the 3D route and the playback dot)
+function stepPts(A, B, h){
+  const lift = new THREE.Vector3(0, 1, 0);
+  if (h === 'fling'){ const a = W(A.p).add(lift), b = W(B.p).add(lift), mid = a.clone().lerp(b, 0.5); mid.y = Math.max(a.y, b.y) + a.distanceTo(b) * 0.12;
+    return new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(24); }
+  const P = legPath(A, B);
+  if (P) return P[3].map(q => W(q).add(lift));
+  return [W(A.p).add(lift), W(B.p).add(lift)];
+}
+function stepCost(A, B, M){
+  const h = M.H[A.i*G.N + B.i] || '';
+  if (h.startsWith('door:')) return S.door; if (h.startsWith('warp:')) return S.warp;
+  if (h.startsWith('falloff:')) return fall(Math.max(0, A.p[1] - 39938)) + 0.3;
+  return move(A, B, M.fling).t;
+}
+function buildRoute3D(){
+  for (const o of [...groups.route.children]){ if (o.geometry !== geoArrow) o.geometry.dispose(); groups.route.remove(o); }
+  for (const l of legs){
+    for (let k = 0; k + 1 < l.pth.length; k++){
+      const A = G.nodes[l.pth[k]], B = G.nodes[l.pth[k+1]], h = l.M.H[A.i*G.N + B.i] || '';
+      if (h.startsWith('door:') || h.startsWith('warp:')){
+        const a = W(A.p), b = W(B.p);
+        if (a.distanceTo(b) < 700) arrowArc(groups.route, a.clone().add(new THREE.Vector3(0, 1, 0)), b.clone().add(new THREE.Vector3(0, 1, 0)), 0xd9b8ff, 0.5, 1);
+        continue;
+      }
+      if (h.includes(':')) continue;
+      const pts = stepPts(A, B, h);
+      const curve = new THREE.CurvePath(); for (let i = 0; i + 1 < pts.length; i++) if (pts[i].distanceToSquared(pts[i+1]) > 1e-6) curve.add(new THREE.LineCurve3(pts[i], pts[i+1]));
+      if (!curve.curves.length) continue;
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(2, curve.curves.length * (h === 'fling' ? 1 : 2)), 0.55, 6, false),
+        new THREE.MeshBasicMaterial({color: h === 'fling' ? 0xff6f97 : h === 'fall' ? 0x73b6ff : 0x3ddbb5, clippingPlanes:[clip]}));
+      groups.route.add(tube);
+    }
+  }
+  buildTimeline();
+}
+
+// ===================== run playback =====================
+let TL = [], tlTotal = 0, playT = 0, playing = false, lastNow = 0, flash = 0, curSeg = -1;
+const player = new THREE.Group();
+{ const core = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 14), new THREE.MeshBasicMaterial({color:0xffffff}));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(1.8, 20, 14), new THREE.MeshBasicMaterial({color:0x3ddbb5, transparent:true, opacity:0.25, depthWrite:false}));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3, 0.25, 8, 32), new THREE.MeshBasicMaterial({color:0x3ddbb5}));
+  ring.rotation.x = Math.PI / 2; player.add(core, halo, ring); player.userData = {halo, ring}; scene.add(player); player.visible = false; }
+function seg(type, dur, pts, label, li){
+  const cum = [0]; if (pts) for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + pts[i].distanceTo(pts[i-1]));
+  TL.push({type, t0: tlTotal, dur: Math.max(0, dur), pts, cum, label, li}); tlTotal += Math.max(0, dur);
+}
+const STEPNAME = {bhop:'Bhop', fall:'Drop', fling:'Prop fling'};
+function buildTimeline(){
+  TL = []; tlTotal = 0;
+  const nodes = G.nodes;
+  let toothN = 0;
+  for (const l of legs){
+    const to = nodes[l.to], nm = to.kind === 'tooth' ? `tooth ${++toothN}, ${to.name}` : to.name;
+    for (let k = 0; k + 1 < l.pth.length; k++){
+      const A = nodes[l.pth[k]], B = nodes[l.pth[k+1]], h = l.M.H[A.i*G.N + B.i] || '', c = stepCost(A, B, l.M);
+      if (h.includes(':')){
+        const what = h.startsWith('door:') ? `Teleport door ${warpTag(A.w)}` : h.startsWith('warp:') ? `Warp ${warpTag(A.w)}` : 'Fall off the sky island';
+        seg('tp', c, [W(A.p).add(new THREE.Vector3(0, 1, 0)), W(B.p).add(new THREE.Vector3(0, 1, 0))], `${what} → <b>${esc(B.name)}</b>`, l.to);
+      } else seg('move', c, stepPts(A, B, h), `${STEPNAME[h] || 'Move'} to <b>${esc(nm)}</b>`, l.to);
+    }
+    const wait = (to.task || 0) + (to.kind === 'tooth' ? S.pickup : 0);
+    if (wait > 0 || !TL.length) seg('wait', wait, [W(to.p).add(new THREE.Vector3(0, 1, 0))], (to.kind === 'tooth' ? 'Collect ' : '') + `<b>${esc(nm)}</b>` + (to.task ? ` (task, ${fmt(to.task)})` : ''), l.to);
+  }
+  playT = Math.min(playT, tlTotal); player.visible = TL.length > 0; placePlayer(true);
+}
+function posAt(t){
+  if (!TL.length) return {p: new THREE.Vector3(), i: -1};
+  let lo = 0, hi = TL.length - 1;
+  while (lo < hi){ const m = (lo + hi + 1) >> 1; if (TL[m].t0 <= t) lo = m; else hi = m - 1; }
+  const g = TL[lo], f = g.dur > 0 ? Math.min(1, Math.max(0, (t - g.t0) / g.dur)) : 1;
+  if (g.type === 'wait') return {p: g.pts[0].clone(), i: lo};
+  if (g.type === 'tp') return {p: (f < 0.5 ? g.pts[0] : g.pts[1]).clone(), i: lo};
+  const L = g.cum[g.cum.length - 1] * f; let k = 1; while (k < g.cum.length - 1 && g.cum[k] < L) k++;
+  const span = g.cum[k] - g.cum[k-1], u = span > 0 ? (L - g.cum[k-1]) / span : 1;
+  return {p: g.pts[k-1].clone().lerp(g.pts[k], u), i: lo};
+}
+const prevPlayer = new THREE.Vector3();
+function placePlayer(jump){
+  const {p, i} = posAt(playT);
+  const d = p.clone().sub(player.position);
+  prevPlayer.copy(player.position); player.position.copy(p);
+  if (!jump && i > curSeg && curSeg >= 0) for (let k = curSeg; k < i; k++) if (TL[k].type === 'tp') flash = 1;   // went through a teleport
+  if (following() && !jump){ controls.target.add(d); camera.position.add(d); if (anim){ anim.toT.add(d); anim.toP.add(d); } }
+  if (i !== curSeg){ curSeg = i;
+    const g = TL[i]; $('pNow').innerHTML = g ? g.label : '';
+    if (g) for (const x of $('route').children) x.classList.toggle('on', +x.dataset.i === g.li);
+  }
+  $('pTime').textContent = `${fmt(playT)} / ${fmt(tlTotal)}`;
+  if (document.activeElement !== $('pScrub')) $('pScrub').value = tlTotal ? Math.round(playT / tlTotal * 1000) : 0;
+}
+const following = () => $('pFollow').getAttribute('aria-pressed') === 'true';
+function setPlaying(on){ playing = on; if (on && playT >= tlTotal) playT = 0; $('pPlay').textContent = on ? 'Pause' : playT > 0 && playT < tlTotal ? 'Resume' : 'Play run'; }
+$('pPlay').onclick = () => setPlaying(!playing);
+$('pScrub').addEventListener('input', () => { playT = +$('pScrub').value / 1000 * tlTotal; placePlayer(false); setPlaying(playing); });
+$('pFollow').onclick = () => {
+  const on = !following(); $('pFollow').setAttribute('aria-pressed', on);
+  if (on){ const p = player.position; flyTo([p.x, p.y, -p.z], 55); }
+};
+function tickPlayback(now){
+  const dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
+  if (playing){ playT += dt * +$('pSpeed').value; if (playT >= tlTotal){ playT = tlTotal; setPlaying(false); } placePlayer(false); }
+  const u = player.userData, pulse = 1 + 0.15 * Math.sin(now / 180);
+  flash = Math.max(0, flash - dt * 2.5);
+  u.halo.scale.setScalar(pulse + flash * 4); u.halo.material.opacity = 0.25 + flash * 0.35;
+  u.ring.rotation.z += dt * 2; u.ring.scale.setScalar(1 + flash * 3);
+  // keep the dot readable from far away
+  const dist = camera.position.distanceTo(player.position); player.scale.setScalar(Math.max(1, dist / 120));
+}
+
+// camera moves
+let anim = null;
+function flyTo(p, dist = 160, top = false){
+  const t = W(p), dir = top ? new THREE.Vector3(0, 1, 0.0001) : new THREE.Vector3(0.55, 0.62, 0.55).normalize();
+  anim = {t0: performance.now(), fromT: controls.target.clone(), fromP: camera.position.clone(), toT: t, toP: t.clone().add(dir.multiplyScalar(dist))};
+}
+function jumpArea(id){
+  const z = ZONES.find(z => z.id === id);
+  const pts = [];
+  if (G) for (const n of G.nodes) if ((n.kind === 'tooth' || n.kind === 'task' || n.kind === 'start') && n.zone === id) pts.push(n.p);
+  for (const w of DATA.warps) if (zoneOf(w.a) === id) pts.push(w.a);
+  let c = [0, (z.y[0] + z.y[1]) / 2, 0], span = 200;
+  if (pts.length){ const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), zs = pts.map(p => p[2]);
+    c = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+    span = Math.max(80, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)); }
+  flyTo(c, span * 1.1, $('vTop').getAttribute('aria-pressed') === 'true');
+  cutRange = z.y; setCut();
+  for (const b of $('areas').children) b.setAttribute('aria-pressed', b.dataset.z === id);
+}
+let cutRange = [-420, -60];
+function setCut(){
+  const v = +$('cut').value;
+  if (v >= 1000){ clip.constant = 1e9; $('cutv').textContent = 'off'; return; }
+  const y = cutRange[0] + (cutRange[1] - cutRange[0] + 40) * v / 1000;
+  clip.constant = y; $('cutv').textContent = 'y ' + y.toFixed(0);
+}
+$('cut').addEventListener('input', setCut);
+$('areas').innerHTML = ZONES.map(z => `<button data-z="${z.id}" aria-pressed="${z.id === 'moldwood'}">${z.name}<span class="n"></span></button>`).join('');
+$('areas').addEventListener('click', e => { const b = e.target.closest('button'); if (b) jumpArea(b.dataset.z); });
+const toggle = (id, fn) => $(id).addEventListener('click', () => { const on = $(id).getAttribute('aria-pressed') !== 'true'; $(id).setAttribute('aria-pressed', on); fn(on); });
+toggle('vTop', on => { const d = camera.position.distanceTo(controls.target); flyTo([controls.target.x, controls.target.y, -controls.target.z], d, on); });
+toggle('vRoute', on => { groups.route.visible = on; });
+toggle('vExtra', on => { groups.extras.visible = on; });
+toggle('vEdges', on => { groups.edges.visible = on; });
+
+// hover
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove', e => {
+  const r = renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(raycastTargets.filter(o => o.parent.visible), false);
+  const tip = $('tip');
+  if (!hits.length){ tip.style.display = 'none'; return; }
+  const u = hits[0].object.userData;
+  tip.innerHTML = `<b>${esc(u.title)}</b>${u.sub ? esc(u.sub) + '<br>' : ''}<span style="color:var(--mute)">x ${u.p[0].toFixed(1)} · y ${u.p[1].toFixed(1)} · z ${u.p[2].toFixed(1)}</span>`;
+  tip.style.display = 'block';
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  tip.style.left = Math.min(x + 14, r.width - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(y + 14, r.height - tip.offsetHeight - 8) + 'px';
+});
+renderer.domElement.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+
+// loop
+function resize(){ const w = fig.clientWidth, h = fig.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(fig);
+const tmp = new THREE.Vector3();
+function frame(now){
+  tickPlayback(now);
+  if (anim){ const t = Math.min(1, (now - anim.t0) / 700), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    controls.target.lerpVectors(anim.fromT, anim.toT, e); camera.position.lerpVectors(anim.fromP, anim.toP, e); if (t >= 1) anim = null; }
+  controls.update();
+  renderer.render(scene, camera);
+  const w = fig.clientWidth, h = fig.clientHeight;
+  for (const L of labelEls){
+    tmp.copy(L.v).project(camera);
+    const vis = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1 && L.v.y < clip.constant + 3;
+    L.el.style.display = vis ? 'grid' : 'none';
+    if (vis){ L.el.style.left = ((tmp.x + 1) / 2 * w) + 'px'; L.el.style.top = ((1 - tmp.y) / 2 * h) + 'px';
+      const d = camera.position.distanceTo(L.v); L.el.classList.toggle('near', d < 90); L.el.classList.toggle('far', d > L.farD); }
+  }
+  requestAnimationFrame(frame);
+}
+camera.position.set(200, 200, 400); controls.target.set(0, -250, 200);
+
+// side tabs and buttons
+$('tRoute').onclick = () => { $('pRoute').hidden = false; $('pSet').hidden = true; $('tRoute').setAttribute('aria-pressed', true); $('tSet').setAttribute('aria-pressed', false); };
+$('tSet').onclick = () => { $('pRoute').hidden = true; $('pSet').hidden = false; $('tRoute').setAttribute('aria-pressed', false); $('tSet').setAttribute('aria-pressed', true); };
+$('solve').onclick = solve;
+$('copy').onclick = async () => {
+  const lines = [...$('route').children].map(li => `${li.querySelector('.num').textContent}. ${li.querySelector('.nmx').textContent}  [${li.querySelector('.t').textContent}]  ${li.querySelector('.how').textContent}`);
+  try { await navigator.clipboard.writeText(`Spectral Map tooth route, estimated ${$('total').textContent}\n` + lines.join('\n')); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Copy blocked'; }
+  setTimeout(() => $('copy').textContent = 'Copy route', 1600);
+};
+new MutationObserver(applyTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+buildSettings(); applyTheme(); buildExtras(); solve(); resize(); requestAnimationFrame(frame);
+loadLevel().catch(err => { $('load').textContent = 'Could not load the level model. The route and markers still work.'; setTimeout(() => $('load').remove(), 2500); jumpArea('moldwood'); });
+}
+</script>
+</body>
+</html>
