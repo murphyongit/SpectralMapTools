@@ -136,7 +136,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 </main>
 <section class="notes">
   <p><b>The model.</b> Every wall, floor and platform is the game's own collision geometry. The developer-built rooms and walls are the exact triangles. The big organic mold pieces (majormold, moldbase, the polluted shrooms) are kept in a separate 1.6 GB file, so for now they're drawn as their bounding shapes, in lighter see-through clay. Use <b>Cut away above</b> to slice off ceilings and look into interiors.</p>
-  <p><b>How the times are estimated.</b> Physics comes from the player controller: gravity 20, jump speed 8 (1.6 u high), Gore Blast +15 u/s away from your aim (about 13 u when aimed down at a jump's peak), falling capped at 50 u/s, grapple range 20. Ground legs follow real paths worked out through the level's collision (a 1 to 2 u voxel grid): they go around rocks and walls and through doorways, may drop off ledges freely, and only climb where there's ground to stand on, with a heavy penalty for climbing through open air (blast or grapple). Prop flings fly the straight line over obstacles. Climbing costs extra, and falling happens alongside horizontal travel. <b>Prop flinging only becomes available after you get the slime grapple from the Hidden Toad</b>, so every leg before that point is bhop only. Treat the total as a ballpark and the order as the useful part.</p>
+  <p><b>How the times are estimated.</b> Physics comes from the player controller: gravity 20, jump speed 8 (1.6 u high), Gore Blast +15 u/s away from your aim (about 13 u when aimed down at a jump's peak), falling capped at 50 u/s, grapple range 20. Ground legs follow real paths worked out through the level's collision (a 1 to 2 u voxel grid): they go around rocks and walls and through doorways, may drop off ledges freely, and only climb where there's ground to stand on, with a heavy penalty for climbing through open air (blast or grapple). Bhop legs pay a pre-speed run-up once (or go at no-run-up speed if that's quicker for a short hop), then travel at 30 to 50 u/s. Prop flings fly the straight line over obstacles. The prop is launched away and lost, so each fling first detours to a fresh prop, and the route list names which prop each fling uses and warns when none is left nearby. Climbing costs extra, and falling happens alongside horizontal travel. <b>Prop flinging only becomes available after you get the slime grapple from the Hidden Toad</b>, so every leg before that point is bhop only. Treat the total as a ballpark and the order as the useful part.</p>
   <p><b>Unlock steps.</b> The Hidden Toad gives the slime grapple (talk to it twice). Romo's tooth needs you to talk to Romo, visit the other hive hut, then come back. The hidden hut needs the mold switch. The sky tooth needs the PurifyingMolds frame puzzle, which opens the well portal. To leave the sky, fall off the island and the out-of-bounds trigger drops you above Moldwood. Plasticine Membrane is included because it's reachable, even though the game counts it as Advanced Shroom Wall.</p>
 </section>
 <script type="module">
@@ -164,12 +164,12 @@ function zoneOf(p){
 }
 
 // ===================== settings =====================
-const S = {bhop:22, fling:120, flingSetup:2.5, flingMin:50, carry:true, climb:6, path:1.3, door:1.0, warp:0.3, pickup:0.3,
+const S = {bhop:38, bhop0:12, preSpeed:2, fling:120, flingSetup:2.5, flingMin:50, carry:false, climb:6, path:1.3, door:1.0, warp:0.3, pickup:0.3,
   tStriker:15, tBozot:30, tBegsplat:60, tPuzzle:20, tToad:8, plasticine:true, unlocks:true, haveGrapple:false, start:'spawn'};
 S.path = 1.1;
-try { Object.assign(S, JSON.parse(localStorage.getItem('smroute3d2') || '{}')); } catch (e) {}
+try { Object.assign(S, JSON.parse(localStorage.getItem('smroute3d3') || '{}')); } catch (e) {}
 const SLIDERS = [
-  ['Movement', [['bhop','Bhop / strafe speed',8,60,1,'u/s'],['fling','Prop fling speed',60,200,5,'u/s'],['flingSetup','Fling setup time',0.5,6,0.1,'s'],
+  ['Movement', [['bhop','Bhop + blast-jump top speed (after pre-speed)',15,60,1,'u/s'],['bhop0','Speed with no run-up',8,25,1,'u/s'],['preSpeed','Pre-speed time (run-up or small circles)',0,6,0.25,'s'],['fling','Prop fling speed',60,200,5,'u/s'],['flingSetup','Fling setup time',0.5,6,0.1,'s'],
     ['flingMin','Only fling legs longer than',10,200,5,'u'],['climb','Climb rate (jump, blast, grapple)',2,20,0.5,'u/s'],['path','Extra path factor (strafe lines, small bumps)',1,1.6,0.05,'×']]],
   ['Interactions', [['door','Teleport door use',0,3,0.1,'s'],['pickup','Tooth pickup',0,2,0.1,'s']]],
   ['Challenge and task time', [['tToad','Get the slime grapple (Hidden Toad)',0,30,1,'s'],['tStriker','Kill the Gore Castle striker',0,90,1,'s'],['tBozot','Bozot speed challenge',0,180,5,'s'],
@@ -184,7 +184,7 @@ function buildSettings(){
   }
   h += `<h3>Options</h3>
   <label class="chk"><input type="checkbox" id="c_haveGrapple" ${S.haveGrapple?'checked':''}>Already have the slime grapple (skip the Hidden Toad)</label>
-  <label class="chk"><input type="checkbox" id="c_carry" ${S.carry?'checked':''}>Carry a prop between flings (off: detour to the nearest prop)</label>
+  <label class="chk"><input type="checkbox" id="c_carry" ${S.carry?'checked':''}>Experimental: re-grab the prop as you reach it, keeping it for the next fling (off: each fling throws the prop away, so every fling first picks up a fresh prop nearby)</label>
   <label class="chk"><input type="checkbox" id="c_plasticine" ${S.plasticine?'checked':''}>Include Plasticine Membrane (reachable, but doesn't count)</label>
   <label class="chk"><input type="checkbox" id="c_unlocks" ${S.unlocks?'checked':''}>Include unlock steps (Romo visits, mold switch, frame puzzle)</label>
   <h3>Start</h3>
@@ -196,7 +196,7 @@ function buildSettings(){
     if (t.type === 'range'){ S[t.dataset.k] = +t.value; $('o_' + t.dataset.k).textContent = t.value + ' ' + t.dataset.u; }
     else if (t.type === 'checkbox') S[t.id.slice(2)] = t.checked;
     else if (t.type === 'radio') S.start = t.value;
-    try { localStorage.setItem('smroute3d2', JSON.stringify(S)); } catch (e) {}
+    try { localStorage.setItem('smroute3d3', JSON.stringify(S)); } catch (e) {}
     queueSolve();
   });
 }
@@ -214,18 +214,20 @@ function nearestProp(p){
 const PATHS = (DATA.paths && DATA.paths.pairs) || {};
 function legPath(A, B){ return PATHS[A.id + '|' + B.id] || null; }
 const PATHED = new Set(); for (const k in PATHS){ const [x, y] = k.split('|'); PATHED.add(x); PATHED.add(y); }
+// short hops at run-up speed; longer legs pay the pre-speed time once, then run at top speed
+const bhopTime = d => Math.min(d / S.bhop0, S.preSpeed + d / S.bhop);
 function move(A, B, canFling){
   const a = A.p, b = B.p, P = legPath(A, B), dy = b[1] - a[1];
   if (!P && PATHED.has(A.id) && PATHED.has(B.id)) return {t: Infinity, how: 'sealed'};   // no way through on foot (sealed room, reached by teleport)
   // ground route: real path through the level when we have one, otherwise straight line with a detour allowance
   const h = P ? P[0] * S.path : dist2(a, b) * S.path * 1.2, up = P ? P[1] : Math.max(0, dy), dn = P ? P[2] : Math.max(0, -dy);
-  const th = h / S.bhop, tfall = fall(dn);
+  const th = bhopTime(h), tfall = fall(dn);
   let t = Math.max(th, tfall) + up / S.climb, how = tfall > th && dn > 6 ? 'fall' : 'bhop';
   // a prop fling flies over obstacles, so it uses the straight line
   const ds = dist2(a, b);
   if (canFling && ds >= S.flingMin){
     let extra = 0;
-    if (!S.carry){ const np = nearestProp(a); extra = isFinite(np) && np < 120 ? np * S.path / S.bhop : Infinity; }
+    if (!S.carry){ const np = nearestProp(a); extra = isFinite(np) && np < 120 ? bhopTime(np * S.path) : Infinity; }
     let tf = S.flingSetup + extra + ds * 1.05 / S.fling;
     tf = dy > 0 ? tf + dy / Math.max(S.climb, S.fling * 0.25) : Math.max(tf, fall(-dy));
     if (tf < t){ t = tf; how = 'fling'; }
@@ -349,23 +351,32 @@ function describe(M, pth){
   }
   return parts.filter((x, i) => x !== parts[i - 1]).join(' → ');
 }
+let propsUsed = new Set(), propFor = {}, propShort = 0;
 function renderRoute(){
   const {r, total} = solved, nodes = G.nodes;
-  legs = []; let h = '', tooth = 0, run = 0;
+  legs = []; propsUsed = new Set(); propFor = {}; propShort = 0; let h = '', tooth = 0, run = 0;
   if (S.start === 'spawn') h += `<li data-i="${G.start}"><span class="num start">S</span><span class="nmx">Spawn</span><span class="t">0.0s</span><span class="how">by the Cartographer's house</span></li>`;
   for (const n of nodes) n.order = null;
   walk(r, (prev, v, M) => {
     const n = nodes[v], pth = prev < 0 ? [v] : path(M, prev, v), leg = prev < 0 ? 0 : M.D[prev*G.N+v];
     run += leg + (n.task || 0) + (n.kind === 'tooth' ? S.pickup : 0);
     legs.push({from: prev, to: v, pth, M});
+    let propNote = '';
+    if (!S.carry) for (let k = 0; k + 1 < pth.length; k++){
+      if ((M.H[pth[k]*G.N + pth[k+1]] || '') !== 'fling') continue;
+      const A = nodes[pth[k]], z = A.zone; let best = null, bd = Infinity, any = Infinity;
+      DATA.props.forEach((q, qi) => { if (zoneOf(q.a) !== z) return; const d = Math.hypot(q.a[0]-A.p[0], q.a[1]-A.p[1], q.a[2]-A.p[2]); any = Math.min(any, d); if (!propsUsed.has(qi) && d < bd){ bd = d; best = qi; } });
+      if (best !== null && bd < 160){ propsUsed.add(best); propFor[A.i + '>' + pth[k+1]] = DATA.props[best]; propNote += ` · grab the ${DATA.props[best].type} ${bd.toFixed(0)} u away`; }
+      else { propShort++; propNote += any < 160 ? ' · ⚠ no unused prop left nearby' : ' · ⚠ no prop nearby'; }
+    }
     const isTooth = n.kind === 'tooth'; if (isTooth) tooth++;
     n.order = isTooth ? tooth : '★';
-    const how = (prev < 0 ? 'start here' : describe(M, pth) + ` · ${fmt(leg)}`) + (n.task ? ` · task ${fmt(n.task)}` : '') + (n.note ? ` · ${n.note}` : '');
+    const how = (prev < 0 ? 'start here' : describe(M, pth) + ` · ${fmt(leg)}` + propNote) + (n.task ? ` · task ${fmt(n.task)}` : '') + (n.note ? ` · ${n.note}` : '');
     h += `<li data-i="${v}"><span class="num ${isTooth ? '' : 'task'}">${n.order}</span><span class="nmx">${esc(n.name)}</span><span class="t">${fmt(run)}</span><span class="how">${esc(how)}</span></li>`;
   });
   $('route').innerHTML = h; $('total').textContent = fmt(total);
   const flings = legs.filter(l => describe(l.M, l.pth).includes('fling')).length;
-  $('subline').textContent = `${tooth} teeth · estimated · ${flings} prop-fling legs · ${S.haveGrapple ? 'slime grapple from the start' : 'flinging unlocks at the Hidden Toad'}`;
+  $('subline').textContent = `${tooth} teeth · estimated · ${flings} prop-fling legs (${S.carry ? 'props kept' : propsUsed.size + ' props used' + (propShort ? `, ${propShort} without a spare prop` : '')}) · ${S.haveGrapple ? 'slime grapple from the start' : 'flinging unlocks at the Hidden Toad'}`;
   const counts = {}; for (const v of r) if (nodes[v].kind === 'tooth') counts[nodes[v].zone] = (counts[nodes[v].zone] || 0) + 1;
   for (const b of $('areas').children) b.querySelector('.n').textContent = counts[b.dataset.z] || '';
 }
@@ -498,8 +509,8 @@ function buildExtras(){
 // geometry of one step of a leg (shared by the 3D route and the playback dot)
 function stepPts(A, B, h){
   const lift = new THREE.Vector3(0, 1, 0);
-  if (h === 'fling'){ const a = W(A.p).add(lift), b = W(B.p).add(lift), mid = a.clone().lerp(b, 0.5); mid.y = Math.max(a.y, b.y) + a.distanceTo(b) * 0.12;
-    return new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(24); }
+  if (h === 'fling'){ const q = propFor[A.i + '>' + B.i], a0 = W(A.p).add(lift), a = q ? W(q.a).add(lift) : a0, b = W(B.p).add(lift), mid = a.clone().lerp(b, 0.5); mid.y = Math.max(a.y, b.y) + a.distanceTo(b) * 0.12;
+    const arc = new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(24); return q ? [a0].concat(arc) : arc; }
   const P = legPath(A, B);
   if (P) return P[3].map(q => W(q).add(lift));
   return [W(A.p).add(lift), W(B.p).add(lift)];
