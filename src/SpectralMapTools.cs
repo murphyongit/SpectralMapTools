@@ -32,7 +32,7 @@ namespace SpectralMapTools
         // ---------- keys ----------
         public class Bind { public string label; public Opt opt; public Bind(string l, Opt o) { label = l; opt = o; } }
         public readonly List<Bind> binds = new List<Bind>();
-        Opt kSpawnTv, kRemoveTv, kTeeth, kBackfaces;
+        Opt kSpawnTv, kRemoveTv, kTeeth, kBackfaces, kNextProp;
         Opt kMenu, kHud, kNoclip, kMeter, kSave, kLoad, kPrevSlot, kNextSlot, kTriggers, kCollision, kGod, kTpCheckpoint, kTpLook, kTrail, kNoKill;
         Opt cfgUiScale, cfgLineWidth;
         public Opt rebinding;
@@ -92,8 +92,9 @@ namespace SpectralMapTools
             kTpCheckpoint = BindKey("Teleport to checkpoint", "TeleportToCheckpoint", "Home");
             kTpLook = BindKey("Teleport to crosshair", "TeleportToCrosshair", "");
             kTrail = BindKey("Movement trail", "Trail", "");
-            kSpawnTv = BindKey("Spawn TV at crosshair", "SpawnTV", "Insert");
-            kRemoveTv = BindKey("Remove last TV", "RemoveTV", "Delete");
+            kSpawnTv = BindKey("Spawn object at crosshair", "SpawnTV", "Insert");
+            kRemoveTv = BindKey("Remove last spawned object", "RemoveTV", "Delete");
+            kNextProp = BindKey("Cycle spawn object", "CycleSpawnObject", "PageUp");
             kTeeth = BindKey("Show teeth", "Teeth", "");
             kBackfaces = BindKey("Passable-surface scanner", "BackfaceScanner", "");
             cfgUiScale = Cfg.Bind("UIScale", "1");
@@ -167,6 +168,7 @@ namespace SpectralMapTools
                 if (Pressed(kTpLook)) TeleportToCrosshair();
                 if (Pressed(kSpawnTv)) SpawnTvAtCrosshair();
                 if (Pressed(kRemoveTv)) RemoveLastTv();
+                if (Pressed(kNextProp)) { propType = (propType + 1) % PropNames.Length; Status("Spawn object: " + PropNames[propType]); }
                 if (Pressed(kBackfaces)) { showBackfaces = !showBackfaces; Status("Passable-surface scanner " + (showBackfaces ? "ON" : "OFF")); }
                 if (Pressed(kTeeth)) { showTeeth = !showTeeth; Status("Teeth markers " + (showTeeth ? "ON" : "OFF")); }
                 if (Pressed(kTrail)) { showTrail = !showTrail; trailPts.Clear(); trailSpd.Clear(); Status("Trail " + (showTrail ? "ON" : "OFF")); }
@@ -1076,7 +1078,7 @@ namespace SpectralMapTools
             var s = p.slots[p.slot];
             Row(ref cy, "SLOT", (p.slot + 1) + "/" + p.slots.Length + "  " + (s.used ? "<color=#3DFF9A>● saved</color>" : "<color=#8D96AB>○ empty</color>")
                 + "    <color=#8D96AB>timer</color> " + p.segTimer.ToString("0.000", IC) + (p.lastSplit >= 0 ? "  <color=#8D96AB>cp" + p.splitCount + "</color> " + p.lastSplit.ToString("0.000", IC) : ""));
-            Row(ref cy, "TEETH", "<color=#FFD34D>" + p.teethCollected + "</color> / " + p.teethReachable + " collected" + (p.spawnedTVs.Count > 0 ? "    <color=#8D96AB>TVs</color> " + p.spawnedTVs.Count : ""));
+            Row(ref cy, "TEETH", "<color=#FFD34D>" + p.teethCollected + "</color> / " + (p.teethReachable - 1) + " countable  <color=#8D96AB>(+1 bugged)</color>" + (p.spawnedTVs.Count > 0 ? "    <color=#8D96AB>spawned</color> " + p.spawnedTVs.Count : ""));
             if (p.showTriggers && p.inside.Count > 0)
             {
                 var sb = new StringBuilder(); foreach (var c in p.inside) if (c != null && c.isTrigger) sb.Append(c.gameObject.name).Append("  ");
@@ -1361,17 +1363,21 @@ namespace SpectralMapTools
 
         void TabSpawn()
         {
-            Section("CARRYABLE TVs");
-            Hint("Spawns copies of the small TVs you can pick up and carry. Nothing on the map is removed.");
+            Section("CARRYABLE OBJECTS");
+            Hint("Spawns copies of the small objects you can pick up and carry. Nothing on the map is removed.");
+            GUILayout.BeginHorizontal();
+            for (int i = 0; i < Plugin.PropNames.Length; i++)
+                if (Button(Plugin.PropNames[i], p.propType == i)) p.propType = i;
+            GUILayout.EndHorizontal();
+            Hint("Cycle with [" + (K(Key_("Cycle spawn object")) ?? "-") + "].");
             p.tvOnSurface = Switch(p.tvOnSurface, "Place on the surface you aim at");
-            Hint(p.tvOnSurface ? "Off = appear in the air in front of you at a set distance." : "TVs appear in the air in front of you, then fall like normal.");
             if (!p.tvOnSurface) p.tvDistance = Slider(p.tvDistance, 2f, 60f, "Distance", "0");
             GUILayout.BeginHorizontal();
-            if (Button("Spawn at crosshair  [" + (K(Key_("Spawn TV at crosshair")) ?? "-") + "]", true)) p.SpawnTvAtCrosshair();
-            if (Button("Remove last  [" + (K(Key_("Remove last TV")) ?? "-") + "]")) p.RemoveLastTv();
+            if (Button("Spawn " + Plugin.PropNames[p.propType] + "  [" + (K(Key_("Spawn object at crosshair")) ?? "-") + "]", true)) p.SpawnTvAtCrosshair();
+            if (Button("Remove last  [" + (K(Key_("Remove last spawned object")) ?? "-") + "]")) p.RemoveLastTv();
             GUILayout.EndHorizontal();
-            if (Button("Remove all spawned TVs (" + p.spawnedTVs.Count + ")")) p.ClearTvs();
-            p.tvPersist = Switch(p.tvPersist, "Keep spawned TVs between sessions");
+            if (Button("Remove all spawned objects (" + p.spawnedTVs.Count + ")")) p.ClearTvs();
+            p.tvPersist = Switch(p.tvPersist, "Keep spawned objects between sessions");
             Hint("Saved per level (where they were last placed) and respawned when the level loads.");
         }
 
@@ -1380,7 +1386,7 @@ namespace SpectralMapTools
             Section("TEETH");
             var r0 = GUILayoutUtility.GetRect(10, 44 * S, GUILayout.ExpandWidth(true));
             Box(r0, Bg2, round10);
-            Text(new Rect(r0.x + 14 * S, r0.y + 10 * S, r0.width, 26 * S), "<color=#FFD34D>" + p.teethCollected + "</color> / " + p.teethReachable + " reachable teeth collected   <color=#8D96AB>(25 exist, 3 can't be obtained in the demo)</color>", sBody);
+            Text(new Rect(r0.x + 14 * S, r0.y + 10 * S, r0.width, 26 * S), "<color=#FFD34D>" + p.teethCollected + "</color> / " + (p.teethReachable - 1) + " countable teeth counted   <color=#8D96AB>(23 reachable, but Plasticine Membrane is bugged and can't count · 2 unobtainable)</color>", sBody);
             p.showTeeth = Switch(p.showTeeth, "Show tooth markers", K(Key_("Show teeth")));
             p.showTeethLabels = Switch(p.showTeethLabels, "Tooth labels");
             p.showCollectedTeeth = Switch(p.showCollectedTeeth, "Include collected teeth");

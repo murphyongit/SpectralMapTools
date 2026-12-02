@@ -14,25 +14,31 @@ namespace SpectralMapTools
     {
         // =============================== TVs ===============================
         // Spawns copies of the small carryable "TV" props (GrabObject), not the map's screen poles.
+        public static readonly string[] PropPrefixes = { "TV", "FungusObject", "BuildingBlock" };
+        public static readonly string[] PropNames = { "TV", "Mushroom", "Block" };
+        public int propType;
         public bool tvOnSurface = true, tvPersist = true;
         public float tvDistance = 6f;
         public readonly List<GameObject> spawnedTVs = new List<GameObject>();
-        Transform tvTemplate;
+        readonly List<int> spawnedPropTypes = new List<int>();
+        readonly Dictionary<int, Transform> propTemplates = new Dictionary<int, Transform>();
         bool loggedMask;
         static readonly AccessTools.FieldRef<GrabObject, bool> fHeld = AccessTools.FieldRefAccess<GrabObject, bool>("isHeld");
 
-        Transform TvTemplate()
+        Transform PropTemplate(int type)
         {
-            if (tvTemplate != null) return tvTemplate;
+            Transform t;
+            if (propTemplates.TryGetValue(type, out t) && t != null) return t;
             Transform fallback = null;
             foreach (var g in UnityEngine.Object.FindObjectsByType<GrabObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (g == null || !g.name.StartsWith("TV") || g.name.StartsWith("SMT_")) continue;
+                if (g == null || g.name.StartsWith("SMT_")) continue;
+                if (g.name != PropPrefixes[type] && !g.name.StartsWith(PropPrefixes[type] + " ")) continue;
                 if (fallback == null) fallback = g.transform;
-                if (!fHeld(g) && g.gameObject.activeInHierarchy) { tvTemplate = g.transform; return tvTemplate; }
+                if (!fHeld(g) && g.gameObject.activeInHierarchy) { propTemplates[type] = g.transform; return g.transform; }
             }
-            tvTemplate = fallback;
-            return tvTemplate;
+            if (fallback != null) propTemplates[type] = fallback;
+            return fallback;
         }
 
         static Bounds ColliderBounds(Transform root)
@@ -46,25 +52,25 @@ namespace SpectralMapTools
         public void SpawnTvAtCrosshair()
         {
             if (pc == null) return;
-            if (TvTemplate() == null) { Status("No carryable TV found on this map to copy"); return; }
+            if (PropTemplate(propType) == null) { Status("No carryable " + PropNames[propType] + " found on this map to copy"); return; }
             var cam = pc.playerCamera != null ? pc.playerCamera : pc.transform;
             RaycastHit hit = default(RaycastHit);
             bool onSurface = tvOnSurface && Physics.Raycast(cam.position + cam.forward * 0.5f, cam.forward, out hit, 1500f, ~0, QueryTriggerInteraction.Ignore);
-            var go = SpawnTv(onSurface ? hit.point : cam.position + cam.forward * tvDistance, cam.eulerAngles.y + 180f, onSurface ? hit.normal : Vector3.zero);
+            var go = SpawnTv(propType, onSurface ? hit.point : cam.position + cam.forward * tvDistance, cam.eulerAngles.y + 180f, onSurface ? hit.normal : Vector3.zero);
             if (go != null)
             {
                 SaveTvs();
-                Status("TV spawned (" + spawnedTVs.Count + ")");
+                Status(PropNames[propType] + " spawned (" + spawnedTVs.Count + ")");
                 CheckGrappleMask(go);
             }
         }
 
         // normal != zero: rest the TV on that surface; otherwise centre it on the point (in the air)
-        GameObject SpawnTv(Vector3 point, float yaw, Vector3 normal)
+        GameObject SpawnTv(int type, Vector3 point, float yaw, Vector3 normal)
         {
-            var tpl = TvTemplate(); if (tpl == null) return null;
+            var tpl = PropTemplate(type); if (tpl == null) return null;
             var go = UnityEngine.Object.Instantiate(tpl.gameObject, tpl.position, tpl.rotation);
-            go.name = "SMT_TV";
+            go.name = "SMT_" + PropNames[type];
             go.SetActive(true);
             var gr = go.GetComponent<GrabObject>(); if (gr != null) fHeld(gr) = false;
             go.transform.rotation = Quaternion.Euler(0f, yaw - tpl.eulerAngles.y, 0f) * tpl.rotation;
@@ -78,7 +84,7 @@ namespace SpectralMapTools
             var rb = go.GetComponent<Rigidbody>();
             if (rb != null) { rb.position = go.transform.position; rb.rotation = go.transform.rotation; rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
             Physics.SyncTransforms();
-            spawnedTVs.Add(go);
+            spawnedTVs.Add(go); spawnedPropTypes.Add(type);
             return go;
         }
 
@@ -96,17 +102,17 @@ namespace SpectralMapTools
         {
             for (int i = spawnedTVs.Count - 1; i >= 0; i--)
             {
-                var g = spawnedTVs[i]; spawnedTVs.RemoveAt(i);
-                if (g != null) { UnityEngine.Object.Destroy(g); SaveTvs(); Status("Removed TV (" + spawnedTVs.Count + " left)"); return; }
+                var g = spawnedTVs[i]; spawnedTVs.RemoveAt(i); spawnedPropTypes.RemoveAt(i);
+                if (g != null) { UnityEngine.Object.Destroy(g); SaveTvs(); Status("Removed object (" + spawnedTVs.Count + " left)"); return; }
             }
-            Status("No spawned TVs");
+            Status("No spawned objects");
         }
 
         public void ClearTvs()
         {
             foreach (var g in spawnedTVs) if (g != null) UnityEngine.Object.Destroy(g);
-            spawnedTVs.Clear(); SaveTvs();
-            Status("All spawned TVs removed");
+            spawnedTVs.Clear(); spawnedPropTypes.Clear(); SaveTvs();
+            Status("All spawned objects removed");
         }
 
         string TvFile()
@@ -124,11 +130,11 @@ namespace SpectralMapTools
             try
             {
                 var sb = new StringBuilder();
-                foreach (var g in spawnedTVs)
+                for (int i = 0; i < spawnedTVs.Count; i++)
                 {
-                    if (g == null) continue;
+                    var g = spawnedTVs[i]; if (g == null) continue;
                     var p = g.transform.position;
-                    sb.Append(p.x.ToString("R", IC)).Append(',').Append(p.y.ToString("R", IC)).Append(',').Append(p.z.ToString("R", IC))
+                    sb.Append(spawnedPropTypes[i]).Append('|').Append(p.x.ToString("R", IC)).Append(',').Append(p.y.ToString("R", IC)).Append(',').Append(p.z.ToString("R", IC))
                       .Append('|').Append(g.transform.eulerAngles.y.ToString("R", IC)).Append('\n');
                 }
                 File.WriteAllText(TvFile(), sb.ToString());
@@ -138,7 +144,7 @@ namespace SpectralMapTools
 
         void RestoreTvs()
         {
-            spawnedTVs.Clear(); tvTemplate = null;
+            spawnedTVs.Clear(); spawnedPropTypes.Clear(); propTemplates.Clear();
             if (!tvPersist) return;
             try
             {
@@ -147,9 +153,12 @@ namespace SpectralMapTools
                 foreach (var line in File.ReadAllLines(f))
                 {
                     var p = line.Split('|'); if (p.Length < 2) continue;
-                    var v = p[0].Split(',');
+                    int type = 0, o = 0;
+                    if (p.Length >= 3) { type = int.Parse(p[0]); o = 1; }    // old files had no type (TV only)
+                    if (type < 0 || type >= PropNames.Length) continue;
+                    var v = p[o].Split(',');
                     var pos = new Vector3(float.Parse(v[0], IC), float.Parse(v[1], IC), float.Parse(v[2], IC));
-                    if (SpawnTv(pos, float.Parse(p[1], IC), Vector3.zero) != null) n++;
+                    if (SpawnTv(type, pos, float.Parse(p[o + 1], IC), Vector3.zero) != null) n++;
                 }
                 if (n > 0) Bootstrap.Log("Restored " + n + " spawned TVs");
             }
@@ -178,7 +187,8 @@ namespace SpectralMapTools
             new ToothDef("AdvancedWallPurifyWell", "Advanced Wall (Purify Well)", ToothKind.Pickup, "in the sky area (y ≈ 40000)", new Vector3(-137.76f, 40076.2f, -202.35f)),
             new ToothDef("BluelightTemple", "Bluelight Temple", ToothKind.Pickup, null, new Vector3(125.67f, -279.05f, 80.03f)),
             new ToothDef("OnMyFace", "On My Face", ToothKind.Pickup, null, new Vector3(-460.52f, -163.5f, -417.5f)),
-            new ToothDef("AdvancedShroomWall", "Advanced Shroom Wall", ToothKind.Pickup, "two pickups share this ID", new Vector3(-131.8f, -316.38f, -478.64f), new Vector3(-187.89f, -685.5f, -518.37f)),
+            new ToothDef("AdvancedShroomWall", "Advanced Shroom Wall", ToothKind.Pickup, null, new Vector3(-131.8f, -316.38f, -478.64f)),
+            new ToothDef("PlasticineMembrane", "Plasticine Membrane", ToothKind.Pickup, "BUGGED: pickup is linked to Advanced Shroom Wall, so it never counts", new Vector3(-187.89f, -685.5f, -518.37f)),
             new ToothDef("ShroomWallVillage", "Shroom Wall Village", ToothKind.Pickup, null, new Vector3(171.47f, -324.05f, -120.15f)),
             new ToothDef("SlimeHop", "Slime Hop", ToothKind.Pickup, null, new Vector3(-164.19f, -324.14f, -391.95f)),
             new ToothDef("ShroomHouse", "Shroom House", ToothKind.Pickup, null, new Vector3(-80.66f, -169.77f, -252.7f)),
@@ -195,7 +205,6 @@ namespace SpectralMapTools
             new ToothDef("Bozot's Tooth", "Bozot's Tooth", ToothKind.Npc, "from Bozot's dialogue", new Vector3(-35.6f, -335.5f, -343.3f)),
             new ToothDef("Zoo", "Zoo", ToothKind.Unreachable, "Zoo area is never enabled in the demo", new Vector3(145.63f, -321.29f, -156.16f)),
             new ToothDef("FromAFellowStranger", "From a Fellow Stranger", ToothKind.Unreachable, "Slime Man never spawns in the demo", new Vector3(-98.5f, -1078.6f, -194.3f)),
-            new ToothDef("PlasticineMembrane", "Plasticine Membrane", ToothKind.Unreachable, "not placed anywhere in the demo"),
         };
 
         public bool showTeeth = true, showTeethLabels = true, showCollectedTeeth = true, showUnreachableTeeth = true;
@@ -222,25 +231,41 @@ namespace SpectralMapTools
             var tm = ToothManager.Instance;
             Vector3 me = pc != null ? pc.transform.position : Vector3.zero;
             teeth.Clear(); teethCollected = 0; teethReachable = 0;
+            var allLive = new List<ToothPickup>();
+            foreach (var l in livePickups.Values) allLive.AddRange(l);
             foreach (var d in AllTeeth)
             {
                 bool collected = tm != null && tm.IsCollected(d.id);
+                bool bugged = d.id == "PlasticineMembrane";
                 if (d.kind != ToothKind.Unreachable) teethReachable++;
                 if (collected) teethCollected++;
-                List<ToothPickup> live; livePickups.TryGetValue(d.id, out live);
-                int count = Math.Max(d.pos.Length, live != null ? live.Count : 0);
-                if (count == 0) count = 1;
+                int count = Math.Max(1, d.pos.Length);
                 for (int i = 0; i < count; i++)
                 {
                     var v = new ToothView { def = d };
-                    ToothPickup lp = live != null && i < live.Count ? live[i] : null;
-                    if (lp != null && lp) { v.pos = lp.transform.position; v.hasPos = true; }
-                    else if (i < d.pos.Length) { v.pos = d.pos[i]; v.hasPos = true; }
-                    if (collected) { v.state = ToothState.Collected; v.stateText = "collected"; }
+                    ToothPickup lp = null;
+                    if (i < d.pos.Length)
+                    {
+                        float best = 4f;
+                        foreach (var cand in allLive) { if (cand == null) continue; float dd = (cand.transform.position - d.pos[i]).magnitude; if (dd < best) { best = dd; lp = cand; } }
+                        v.pos = lp != null ? lp.transform.position : d.pos[i]; v.hasPos = true;
+                    }
+                    if (lp == null && i == 0)
+                    {
+                        List<ToothPickup> byId; if (livePickups.TryGetValue(d.id, out byId) && byId.Count > 0 && byId[0] != null) { lp = byId[0]; v.pos = lp.transform.position; v.hasPos = true; }
+                    }
+                    bool liveActive = lp != null && lp && lp.gameObject.activeInHierarchy;
+                    if (bugged)
+                    {
+                        if (liveActive) { v.state = ToothState.Available; v.stateText = "available, but BUGGED: counts as Advanced Shroom Wall"; }
+                        else if (tm != null && tm.IsCollected("AdvancedShroomWall")) { v.state = ToothState.Collected; v.stateText = "gone: the game removes it once Advanced Shroom Wall is collected (bug)"; }
+                        else { v.state = ToothState.Available; v.stateText = d.note; }
+                    }
+                    else if (collected) { v.state = ToothState.Collected; v.stateText = "collected"; }
                     else if (d.kind == ToothKind.Unreachable) { v.state = ToothState.Unreachable; v.stateText = "unreachable · " + d.note; }
-                    else if (lp != null && lp && lp.gameObject.activeInHierarchy) { v.state = ToothState.Available; v.stateText = "available" + (d.note != null ? " · " + d.note : ""); }
+                    else if (liveActive) { v.state = ToothState.Available; v.stateText = "available" + (d.note != null ? " · " + d.note : ""); }
                     else if (d.kind == ToothKind.Npc) { v.state = ToothState.FromNpc; v.stateText = d.note; }
-                    else if (d.kind == ToothKind.Locked || (lp != null && lp && !lp.gameObject.activeInHierarchy)) { v.state = ToothState.Locked; v.stateText = "locked · " + (d.note ?? "not active yet"); }
+                    else if (d.kind == ToothKind.Locked || lp != null) { v.state = ToothState.Locked; v.stateText = "locked · " + (d.note ?? "not active yet"); }
                     else { v.state = ToothState.Available; v.stateText = "available" + (d.note != null ? " · " + d.note : ""); }
                     v.dist = v.hasPos ? (v.pos - me).magnitude : float.MaxValue;
                     teeth.Add(v);
