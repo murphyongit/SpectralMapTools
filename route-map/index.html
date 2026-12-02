@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectral Map tooth route</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a runner's planning sheet, clear and quick to read mid-practice.
+   IDEA: the Cartographer's map of Moldwood: inked footprints of the real level, teeth glinting on it.
+   PICTURE: the full-bleed top-down map with the solved route drawn across it, one tab per area.
+   COLOUR and TYPE: plum night ground, mauve level ink, bone-gold teeth, mold-teal and flesh-pink routes; Rubik Dirt title, Rubik body.
+   LAYOUT: thin header with the headline time, map left with area tabs, route and settings panel right; stacks under 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7eff3,#140d19);--panel:light-dark(#fffafd,#1f1626);--ink:light-dark(#24142c,#f4eaf1);--mute:light-dark(#6f5c78,#b3a2bd);
+--line:light-dark(#e3d4de,#33263b);--geo0:light-dark(#e2d5dd,#2a1f31);--geo1:light-dark(#8e7387,#9b7f95);
+--tooth:#ffcf3f;--teal:light-dark(#0f9e84,#3ddbb5);--pink:light-dark(#d93a6a,#ff6f97);--blue:light-dark(#2a74d1,#73b6ff);--violet:light-dark(#7b4fd6,#b993ff);--done:light-dark(#9a8a9f,#776a7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 32px;padding:20px max(3vw,16px) 14px}
+h1{font:400 clamp(30px,4vw,46px)/1.05 "Rubik Dirt",Rubik,sans-serif;margin:0;text-wrap:balance}
+.sum{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline}
+.big{font-size:clamp(28px,3.4vw,40px);font-weight:700;color:var(--tooth);white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.sub{color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0;border-top:1px solid var(--line)}
+.mapcol{display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px max(3vw,16px)}
+.tabs button,.seg button{font:500 14px Rubik,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer}
+.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button .n{color:var(--tooth);font-weight:700;margin-left:6px}
+.tabs button[aria-pressed=true] .n{color:inherit}
+.fig{position:relative;flex:1;min-height:min(72vh,760px);background:radial-gradient(120% 90% at 50% 40%,transparent,rgba(0,0,0,.18)),var(--bg);touch-action:none;cursor:grab}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;z-index:2}
+.tip b{display:block;font-size:14px}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoom button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px max(3vw,16px) 14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend .dot{width:10px;height:10px;border-radius:50%}
+aside{display:flex;flex-direction:column;background:var(--panel);max-height:calc(min(72vh,760px) + 120px)}
+.seg{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.pane{overflow:auto;flex:1}
+ol.route{list-style:none;margin:0;padding:6px 0}
+ol.route li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 10px;padding:9px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+ol.route li:hover,ol.route li.on{background:color-mix(in srgb,var(--tooth) 12%,transparent)}
+.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--tooth);color:#2a1a00}
+.num.task{background:var(--violet);color:#fff}.num.start{background:var(--teal);color:#032}
+.nm{font-weight:500}.how{grid-column:2/4;color:var(--mute);font-size:13px}
+.t{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-weight:500}
+.set{padding:8px 16px 16px}
+.set h3{font-size:13px;color:var(--mute);font-weight:500;margin:18px 0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:4px 10px;align-items:center;margin:8px 0}
+.row label{font-size:14px}.row output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.row input[type=range]{grid-column:1/3;width:100%;accent-color:var(--teal);height:28px}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:14px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--teal)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.btns button{flex:1;font:500 14px Rubik,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btns button.pri{background:var(--tooth);border-color:var(--tooth);color:#2a1a00}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.notes{padding:18px max(3vw,16px) 28px;color:var(--mute);font-size:14px;max-width:1100px}
+.notes p{margin:6px 0}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.mapcol{border-right:0}aside{max-height:none}.fig{min-height:62vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tooth route planner</h1>
+  <div class="sum"><span class="big" id="total">…</span><span class="sub" id="subline">Solving the route…</span></div>
+</header>
+<main>
+  <section class="mapcol">
+    <div class="tabs" id="tabs" role="toolbar" aria-label="Map area"></div>
+    <div class="fig" id="fig">
+      <div class="load" id="load">Loading level geometry…</div>
+      <canvas id="cv"></canvas>
+      <div class="tip" id="tip"></div>
+      <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit area">⤢</button></div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--tooth)"></i>Tooth (route order)</span>
+      <span><i class="dot" style="background:var(--violet)"></i>Unlock step</span>
+      <span><i style="background:var(--teal)"></i>Bhop / strafe</span>
+      <span><i style="background:var(--pink)"></i>Prop fling</span>
+      <span><i style="background:var(--blue)"></i>Falling</span>
+      <span><i style="background:var(--violet);height:2px"></i>Warp / teleport door</span>
+      <span>◇ shrine · ▪ carryable prop · ▲ bouncer</span>
+    </div>
+  </section>
+  <aside>
+    <div class="seg" role="tablist"><button id="tRoute" aria-pressed="true">Route</button><button id="tSet" aria-pressed="false">Speeds &amp; options</button></div>
+    <div class="pane" id="pRoute"><ol class="route" id="route"></ol></div>
+    <div class="pane" id="pSet" hidden><div class="set" id="set"></div></div>
+    <div class="btns"><button class="pri" id="solve">Re-solve</button><button id="copy">Copy route</button></div>
+  </aside>
+</main>
+<section class="notes">
+  <p><b>How the times are estimated.</b> Every position comes from the demo's own level data, and the physics numbers come from the player controller: gravity 20, jump speed 8 (1.6 u high), Gore Blast +15 u/s away from your aim (about 13 u of height when aimed down at a jump's peak), falling speed capped at 50 u/s, grapple range 20. Travel between two points uses the straight-line distance times a path factor for walls and detours, at your bhop or prop-fling speed, while climbing costs extra and falling happens alongside horizontal travel. Warps, teleport doors and the sky area's fall-off trigger are used wherever they're faster.</p>
+  <p><b>What it can't know.</b> It doesn't trace actual paths around walls, so treat the total as a ballpark and the order as the useful part. Plug in your own speeds and challenge times under Speeds &amp; options and the route re-solves.</p>
+  <p><b>Unlock steps.</b> Romo's tooth needs you to talk to Romo, visit the other hive hut, then come back. The hidden hut needs the mold switch first. The sky tooth needs the PurifyingMolds frame puzzle solved, which opens the well portal. Leave the sky by falling off: the out-of-bounds trigger drops you back above Moldwood. Plasticine Membrane is included because it's reachable, even though the game counts it as Advanced Shroom Wall.</p>
+</section>
+<script>
+{
+const DATA = {"start":[32.7,-285.0,-187.0],"teeth":[{"key":"UnderTheCartographer'sHouse","name":"Under the Cartographer's House","p":[41.92,-490.26,-178.88],"task":null,"note":null},{"key":"InsideTheMushroom","name":"Inside the Mushroom","p":[131.21,-430.01,-289.42],"task":null,"note":null},{"key":"CartographerFinger","name":"Cartographer Finger","p":[23.68,-251.49,-190.5],"task":null,"note":null},{"key":"SpinningShrooms","name":"Spinning Shrooms","p":[-246.01,-110.85,-117.07],"task":null,"note":null},{"key":"AdvancedWallPurifyWell","name":"Advanced Wall (Purify Well)","p":[-137.76,40076.2,-202.35],"task":null,"note":"Sky area, through the well portal"},{"key":"BluelightTemple","name":"Bluelight Temple","p":[125.67,-279.05,80.03],"task":null,"note":null},{"key":"OnMyFace","name":"On My Face","p":[-460.52,-163.5,-417.5],"task":null,"note":null},{"key":"AdvancedShroomWall","name":"Advanced Shroom Wall","p":[-131.8,-316.38,-478.64],"task":null,"note":null},{"key":"PlasticineMembrane","name":"Plasticine Membrane","p":[-187.89,-685.5,-518.37],"task":null,"note":"Bugged: counts as Advanced Shroom Wall"},{"key":"ShroomWallVillage","name":"Shroom Wall Village","p":[171.47,-324.05,-120.15],"task":null,"note":null},{"key":"SlimeHop","name":"Slime Hop","p":[-164.19,-324.14,-391.95],"task":null,"note":null},{"key":"ShroomHouse","name":"Shroom House","p":[-80.66,-169.77,-252.7],"task":null,"note":null},{"key":"SpinningSpirals","name":"Spinning Spirals","p":[-79.53,-254.19,-314.99],"task":null,"note":null},{"key":"ChallengeTube","name":"Challenge Tube","p":[83.65,-226.67,-328.6],"task":null,"note":null},{"key":"ShrinkStepToTheMold","name":"Shrink Step to the Mold","p":[-120.08,-251.69,-121.26],"task":null,"note":null},{"key":"SecretSporousCave","name":"Secret Sporous Cave","p":[370.22,-667.0,-296.95],"task":null,"note":null},{"key":"GlowingSpore","name":"Glowing Spore","p":[374.8,-626.5,-173.73],"task":null,"note":null},{"key":"BehindTheStrafePipe","name":"Behind the Strafe Pipe","p":[544.05,-700.5,-404.99],"task":null,"note":null},{"key":"HiddenPathSlimeShroom","name":"Hidden Path Slime Shroom","p":[-52.91,-330.45,-556.88],"task":null,"note":"Inside the hidden slime hut"},{"key":"RomoTooth","name":"Romo's Tooth","p":[-138.04,-254.35,-267.55],"task":null,"note":"Appears after the Romo errand"},{"key":"GoreCastleStriker","name":"Gore Castle Striker","p":[53.4,-88.3,-68.0],"task":"tStriker","note":"Kill the striker; it drops the tooth"},{"key":"Begsplat","name":"Begsplat's Tooth","p":[63.0,-246.9,-273.0],"task":"tBegsplat","note":"Beat his 121,393 trick score (needs the Spectral Flame)"},{"key":"Bozot","name":"Bozot's Tooth","p":[-35.6,-335.5,-343.3],"task":"tBozot","note":"Hit top flat-ground speed, then top speed on his surf ramps"}],"unlocks":[{"key":"TalkRomo","name":"Talk to Romo","p":[-138.2,-255.0,-267.4],"task":null,"note":"Starts the errand"},{"key":"VisitHut","name":"Visit the other hive hut","p":[150.2,-314.5,-143.7],"task":null,"note":"Romo's friend's hut, near the village"},{"key":"MoldSwitch","name":"Mold switch (reveals the hidden hut)","p":[-256.5,-313.2,-628.1],"task":null,"note":"Use the mold to raise the hidden path"},{"key":"Puzzle","name":"PurifyingMolds frame puzzle","p":[-30.0,-248.5,-271.2],"task":"tPuzzle","note":"Solving it opens the well portal to the sky"}],"prec":[["TalkRomo","VisitHut"],["VisitHut","RomoTooth"],["MoldSwitch","HiddenPathSlimeShroom"],["Puzzle","AdvancedWallPurifyWell"]],"warps":[{"kind":"warp","name":"InGH0","active":true,"a":[-293.13,-298.13,-308.21],"b":[118.66,-282.7,64.4],"mult":1.0},{"kind":"warp","name":"InGH0","active":true,"a":[-91.15,-313.31,-136.01],"b":[-155.41,-331.41,-154.15],"mult":1.0},{"kind":"warp","name":"InGH0","active":true,"a":[117.43,-283.37,61.87],"b":[-292.73,-299.59,-304.92],"mult":1.0},{"kind":"warp","name":"InThePipe","active":true,"a":[83.49,-265.98,-328.64],"b":[0.93,-315.45,-405.25],"mult":1.7},{"kind":"warp","name":"InGH0","active":false,"a":[180.33,-321.01,-123.37],"b":[179.33,-320.04,-133.55],"mult":1.0},{"kind":"warp","name":"InGH0","active":true,"a":[18.3,-295.64,-221.7],"b":[70.11,-331.57,-213.07],"mult":1.0},{"kind":"warp","name":"InGH0","active":true,"a":[55.81,-331.86,-228.91],"b":[28.46,-264.47,-256.46],"mult":1.25},{"kind":"warp","name":"InGH0","active":true,"a":[70.18,-334.79,-212.94],"b":[15.35,-294.4,-221.29],"mult":1.0},{"kind":"warp","name":"InGH0","active":false,"a":[182.25,-320.97,-132.46],"b":[180.21,-316.54,-123.45],"mult":1.25},{"kind":"warp","name":"InGH0","active":true,"a":[28.51,-261.25,-256.62],"b":[70.11,-331.57,-213.07],"mult":1.0},{"kind":"warp","name":"OutOfBounds (1)","active":true,"a":[89.09,39938.29,119.64],"b":[24.08,-34.0,-267.0],"mult":1.0},{"kind":"warp","name":"InGH0","active":true,"a":[-155.34,-334.63,-154.02],"b":[-91.19,-310.19,-138.11],"mult":1.25},{"kind":"door","name":"IntoTheMushroom (1)","active":true,"a":[-335.12,-1073.5,-261.05],"b":[-292.78,-304.5,-262.16],"dest":"BackTOSLimeGarden"},{"kind":"door","name":"IntoSporousCave","active":true,"a":[151.19,-334.8,-280.58],"b":[339.0,-688.0,-325.0],"dest":"InsideSporousCave"},{"kind":"door","name":"OutSporousCave","active":true,"a":[337.87,-684.2,-329.55],"b":[149.37,-334.83,-280.53],"dest":"OutsideSporousCave"},{"kind":"door","name":"IntoTheBognusChannel","active":true,"a":[-298.93,-304.0,-266.48],"b":[-336.5,-1076.93,-256.67],"dest":"BognusChannelSpawn"},{"kind":"door","name":"PurifyingWellPortal (1)","active":false,"a":[129.43,-321.44,-157.5],"b":[151.73,-321.75,-151.59],"dest":"GameObject (5)"},{"kind":"door","name":"Circle","active":true,"a":[35.16,-334.46,-186.48],"b":[39.51,-503.23,-197.4],"dest":"InsideMoldIsland"},{"kind":"door","name":"Circle","active":true,"a":[102.28,-285.77,-338.42],"b":[-204.72,-685.07,-515.68],"dest":"membranewarppoint"},{"kind":"door","name":"OutTheMushroom (1)","active":true,"a":[131.0,-483.77,-273.59],"b":[51.09,-326.03,-265.41],"dest":"OutMushroomWarp"},{"kind":"door","name":"IntoSporousDepths","active":true,"a":[529.59,-673.22,-174.57],"b":[521.5,-674.29,-285.5],"dest":"SporousDepthsSpawn"},{"kind":"door","name":"PurifyingWellPortal","active":false,"a":[21.91,-249.76,-280.36],"b":[21.5,39997.09,-279.25],"dest":"PurifyingWellZoneTeleport"},{"kind":"door","name":"Circle","active":true,"a":[42.14,-502.25,-200.08],"b":[29.78,-334.79,-186.3],"dest":"UnderTheCartographer'sHouse"},{"kind":"door","name":"ExitingSporousDepths","active":true,"a":[522.14,-670.25,-280.14],"b":[530.51,-673.51,-179.49],"dest":"OutOfSporousDepths"},{"kind":"door","name":"Circle (1)","active":true,"a":[-203.68,-686.27,-518.52],"b":[99.24,-285.31,-336.91],"dest":"membrane warp"},{"kind":"door","name":"IntoTheMushroom","active":true,"a":[50.46,-324.33,-267.81],"b":[131.3,-488.03,-278.57],"dest":"MushroomWarp"}],"checkpoints":[{"a":[-78.31,-186.65,-237.79]},{"a":[-252.2,-235.04,-250.45]},{"a":[-27.82,-294.5,-208.98]},{"a":[-277.8,-261.8,-263.6]},{"a":[531.45,-672.6,-288.39]},{"a":[-289.5,-289.45,-443.51]},{"a":[-178.19,-688.24,-381.74]},{"a":[-24.05,40095.3,-222.4]},{"a":[68.87,-287.05,-328.71]},{"a":[220.45,40048.84,-243.0]},{"a":[35.31,-284.14,-185.94]},{"a":[-256.14,-170.87,-103.01]},{"a":[79.14,40070.02,-358.5]},{"a":[78.95,40094.34,-190.9]},{"a":[23.61,40016.34,-216.42]},{"a":[30.0,-1165.23,356.07]},{"a":[367.07,-688.13,-309.25]},{"a":[-121.82,-1078.42,-264.34]},{"a":[-210.32,-686.64,-512.17]},{"a":[-164.5,40017.88,-219.0]},{"a":[-342.32,-1076.8,-260.94]},{"a":[-178.76,-688.78,-444.54]},{"a":[-222.92,40010.88,-328.62]},{"a":[539.12,-700.29,-388.0]},{"a":[57.2,-308.78,57.81]},{"a":[23.13,-250.93,-261.82]},{"a":[-196.66,-686.62,-430.06]},{"a":[18.5,39997.5,-277.07]},{"a":[-113.7,-156.98,-182.95]},{"a":[37.11,-292.53,-221.38]}],"props":[{"type":"BuildingBlock","a":[23.09,-499.56,-191.8]},{"type":"BloatFruit","a":[32.55,-293.7,-222.47]},{"type":"BuildingBlock","a":[23.13,-501.32,-191.36]},{"type":"BuildingBlock","a":[26.46,-502.19,-192.75]},{"type":"BuildingBlock","a":[23.62,-501.32,-195.44]},{"type":"BuildingBlock","a":[24.11,-502.19,-190.1]},{"type":"BuildingBlock","a":[23.45,-501.32,-197.54]},{"type":"BuildingBlock","a":[24.36,-498.06,-194.82]},{"type":"BuildingBlock","a":[23.94,-503.08,-195.15]},{"type":"BloatFruit","a":[30.28,-293.7,-223.16]},{"type":"BuildingBlock","a":[23.94,-503.08,-191.97]},{"type":"BuildingBlock","a":[23.94,-503.08,-196.78]},{"type":"BuildingBlock","a":[23.94,-503.08,-193.52]},{"type":"BuildingBlock","a":[24.94,-503.08,-198.15]},{"type":"BuildingBlock","a":[28.13,-501.32,-191.36]},{"type":"BloatFruit","a":[28.99,-293.7,-224.22]},{"type":"TV","a":[142.22,-296.49,77.68]},{"type":"TV","a":[23.6,-283.87,-178.87]},{"type":"TV","a":[153.7,-314.3,-149.5]},{"type":"TV","a":[25.83,-285.4,-178.77]},{"type":"TV","a":[23.61,-285.4,-178.8]},{"type":"TV","a":[130.5,-296.49,98.5]},{"type":"TV","a":[116.88,-296.49,92.37]},{"type":"TV","a":[121.87,-296.09,72.94]},{"type":"TV","a":[111.0,-296.49,78.5]},{"type":"TV","a":[135.64,-296.49,89.79]},{"type":"TV","a":[22.99,-285.4,-180.49]},{"type":"TV","a":[22.94,-283.76,-180.53]},{"type":"TV","a":[23.6,-282.21,-178.81]},{"type":"TV","a":[119.83,-296.49,85.2]},{"type":"TV","a":[123.0,-296.49,94.0]},{"type":"TV","a":[-118.35,-248.86,-196.48]},{"type":"FungusObject","a":[-107.51,-184.09,-246.66]},{"type":"PollutantObject","a":[-31.01,40095.45,-232.83]},{"type":"PollutantObject","a":[-29.64,40094.5,-234.44]},{"type":"PollutantObject","a":[-30.17,40094.66,-232.98]},{"type":"PollutantObject","a":[-29.0,40094.61,-235.5]},{"type":"FungusObject","a":[-105.29,-185.09,-233.86]},{"type":"FungusObject","a":[-148.75,-251.09,-204.08]},{"type":"PollutantObject","a":[-28.94,40094.5,-233.48]},{"type":"FungusObject","a":[-95.38,-186.09,-237.65]},{"type":"FungusObject","a":[-78.64,-188.09,-235.0]},{"type":"PollutantObject","a":[-31.27,40094.5,-234.66]},{"type":"BloatFruit","a":[23.2,-290.66,-263.39]},{"type":"BloatFruit","a":[22.59,-290.93,-264.62]},{"type":"BloatFruit","a":[23.33,-290.88,-264.55]},{"type":"BloatFruit","a":[22.62,-290.93,-263.68]},{"type":"BloatFruit","a":[23.97,-290.98,-263.92]}],"bouncers":[{"a":[-246.1,-148.43,-98.82],"h":30.0},{"a":[-227.89,-150.46,-94.14],"h":30.0},{"a":[401.39,-706.86,-331.7],"h":35.0},{"a":[-303.5,-271.43,-88.14],"h":65.0},{"a":[-254.51,-159.93,-124.21],"h":30.0},{"a":[346.41,-663.53,-247.04],"h":30.0},{"a":[420.71,-728.42,-336.11],"h":35.0},{"a":[-237.46,-140.46,-96.04],"h":30.0},{"a":[-255.3,-330.74,-610.95],"h":30.0},{"a":[-51.85,-303.57,-352.44],"h":40.0},{"a":[-43.6,-333.9,-333.38],"h":40.0},{"a":[547.52,-700.34,-391.07],"h":30.0},{"a":[-136.08,-198.62,-191.6],"h":20.0},{"a":[-245.98,-151.39,-124.21],"h":30.0},{"a":[-239.32,-314.03,-630.43],"h":40.0},{"a":[142.79,-332.44,-273.15],"h":45.0},{"a":[346.43,-644.61,-237.93],"h":40.0},{"a":[529.44,-750.52,-337.78],"h":25.0},{"a":[539.92,-741.79,-339.35],"h":20.0},{"a":[347.43,-671.01,-239.27],"h":20.0},{"a":[-245.42,-168.91,-122.82],"h":30.0},{"a":[414.06,-665.54,-326.13],"h":35.0},{"a":[-142.27,-212.1,-195.97],"h":25.0},{"a":[409.82,-689.0,-340.73],"h":35.0},{"a":[414.46,-680.53,-326.72],"h":35.0},{"a":[-254.51,-130.56,-117.11],"h":30.0},{"a":[40.17,-265.91,-195.94],"h":20.0},{"a":[-245.42,-139.54,-115.72],"h":30.0},{"a":[415.83,-699.94,-328.8],"h":35.0},{"a":[-56.49,-333.93,-209.16],"h":30.0},{"a":[-235.62,-131.4,-116.92],"h":30.0},{"a":[-228.64,-169.29,-109.6],"h":30.0},{"a":[385.34,-690.72,-252.66],"h":20.0},{"a":[570.86,-749.56,-307.18],"h":20.0},{"a":[-238.03,-158.04,-96.04],"h":30.0},{"a":[-245.98,-122.02,-117.11],"h":30.0},{"a":[-231.53,-281.41,26.99],"h":56.0},{"a":[394.02,-691.16,-253.58],"h":20.0},{"a":[-128.55,-174.41,-216.37],"h":30.0},{"a":[-64.9,-225.1,-246.85],"h":25.0},{"a":[-68.94,-272.41,44.45],"h":62.0},{"a":[-129.39,-317.38,-463.45],"h":60.0},{"a":[414.97,-655.59,-339.51],"h":35.0},{"a":[-235.62,-160.77,-124.02],"h":30.0},{"a":[413.53,-668.24,-343.4],"h":35.0},{"a":[557.25,-688.08,-389.43],"h":30.0},{"a":[-104.43,-257.26,-215.93],"h":30.0}],"unreachable":[{"name":"Zoo","p":[145.63,-321.29,-156.16],"note":"Its area is never switched on in the demo"},{"name":"From a Fellow Stranger","p":[-98.5,-1078.6,-194.3],"note":"The Slime Man never spawns in the demo"}]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------------- zones ----------------
+const ZONES = [
+  {id:'moldwood', name:'Moldwood'},
+  {id:'moldisland', name:'Inside Mold Island', box:[0,90,-560,-440,-260,-140]},
+  {id:'mushroom', name:'Inside the Mushroom', box:[100,170,-500,-400,-330,-240]},
+  {id:'depths', name:'Sporous Cave & Depths', box:[300,600,-760,-560,-460,-100]},
+  {id:'membrane', name:'Membrane', box:[-260,-120,-720,-640,-560,-300]},
+  {id:'bognus', name:'Bognus Channel', box:[-1e9,1e9,-1300,-1000,-1e9,1e9]},
+  {id:'sky', name:'Purifying Well (sky)', box:[-1e9,1e9,39000,41000,-1e9,1e9]},
+];
+function zoneOf(p){
+  for (let i = 1; i < ZONES.length; i++){ const b = ZONES[i].box;
+    if (p[0]>=b[0]&&p[0]<=b[1]&&p[1]>=b[2]&&p[1]<=b[3]&&p[2]>=b[4]&&p[2]<=b[5]) return ZONES[i].id; }
+  return p[1] < -560 ? null : 'moldwood';
+}
+
+// ---------------- settings ----------------
+const S = {bhop:22, fling:120, flingSetup:2.5, flingMin:50, carry:true, climb:6, path:1.3, door:1.0, warp:0.3, pickup:0.3,
+  tStriker:15, tBozot:30, tBegsplat:60, tPuzzle:20, plasticine:true, unlocks:true, start:'spawn'};
+try { Object.assign(S, JSON.parse(localStorage.getItem('smroute') || '{}')); } catch (e) {}
+const SLIDERS = [
+  ['Movement', [['bhop','Bhop / strafe speed',8,60,1,'u/s'],['fling','Prop fling speed',60,200,5,'u/s'],['flingSetup','Fling setup time',0.5,6,0.1,'s'],
+    ['flingMin','Only fling legs longer than',10,200,5,'u'],['climb','Climb rate (jump, blast, grapple)',2,20,0.5,'u/s'],['path','Path factor (walls, detours)',1,2,0.05,'×']]],
+  ['Interactions', [['door','Teleport door use',0,3,0.1,'s'],['pickup','Tooth pickup',0,2,0.1,'s']]],
+  ['Challenge and task time', [['tStriker','Kill the Gore Castle striker',0,90,1,'s'],['tBozot','Bozot speed challenge',0,180,5,'s'],
+    ['tBegsplat','Begsplat score challenge',0,300,5,'s'],['tPuzzle','PurifyingMolds frame puzzle',0,120,5,'s']]],
+];
+function buildSettings(){
+  let h = '';
+  for (const [title, rows] of SLIDERS){
+    h += `<h3>${title}</h3>`;
+    for (const [k, label, mn, mx, st, u] of rows)
+      h += `<div class="row"><label for="s_${k}">${label}</label><output id="o_${k}">${S[k]} ${u}</output><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" value="${S[k]}" data-k="${k}" data-u="${u}"></div>`;
+  }
+  h += `<h3>Options</h3>
+  <label class="chk"><input type="checkbox" id="c_carry" ${S.carry?'checked':''}>Carry a prop between flings (off: detour to the nearest prop)</label>
+  <label class="chk"><input type="checkbox" id="c_plasticine" ${S.plasticine?'checked':''}>Include Plasticine Membrane (reachable, but doesn't count)</label>
+  <label class="chk"><input type="checkbox" id="c_unlocks" ${S.unlocks?'checked':''}>Include unlock steps (Romo visits, mold switch, frame puzzle)</label>
+  <h3>Start</h3>
+  <label class="chk"><input type="radio" name="st" value="spawn" ${S.start==='spawn'?'checked':''}>New-game spawn by the Cartographer's house</label>
+  <label class="chk"><input type="radio" name="st" value="free" ${S.start==='free'?'checked':''}>Free start (begin at whichever tooth is best)</label>`;
+  $('set').innerHTML = h;
+  $('set').addEventListener('input', e => {
+    const t = e.target;
+    if (t.type === 'range'){ S[t.dataset.k] = +t.value; $('o_' + t.dataset.k).textContent = t.value + ' ' + t.dataset.u; }
+    else if (t.type === 'checkbox') S[t.id.slice(2)] = t.checked;
+    else if (t.type === 'radio') S.start = t.value;
+    save(); queueSolve();
+  });
+}
+function save(){ try { localStorage.setItem('smroute', JSON.stringify(S)); } catch (e) {} }
+
+// ---------------- route graph ----------------
+const fall = h => h <= 62.5 ? Math.sqrt(h / 10) : 2.5 + (h - 62.5) / 50;   // g = 20, cap 50 u/s
+const dist2 = (a, b) => Math.hypot(a[0]-b[0], a[2]-b[2]);
+function nearestProp(p){
+  let best = Infinity;
+  for (const q of DATA.props) if (zoneOf(q.a) === zoneOf(p)) best = Math.min(best, Math.hypot(q.a[0]-p[0], q.a[1]-p[1], q.a[2]-p[2]));
+  return best;
+}
+function move(a, b){   // a, b positions in the same zone -> {t, how}
+  const dh = dist2(a, b) * S.path, dy = b[1] - a[1];
+  let th = dh / S.bhop, how = 'bhop';
+  if (dh >= S.flingMin){
+    let extra = 0;
+    if (!S.carry){ const np = nearestProp(a); extra = isFinite(np) && np < 120 ? np * S.path / S.bhop : Infinity; }
+    const tf = S.flingSetup + extra + dh / S.fling;
+    if (tf < th){ th = tf; how = 'fling'; }
+  }
+  let t;
+  if (dy > 0){
+    const climbRate = how === 'fling' ? Math.max(S.climb, S.fling * 0.25) : S.climb;
+    t = th + dy / climbRate;
+  } else {
+    const tf = fall(-dy); t = Math.max(th, tf);
+    if (tf > th && -dy > 6) how = how === 'fling' ? 'fling' : 'fall';
+  }
+  return {t, how};
+}
+
+let G = null;   // graph
+function buildGraph(){
+  const nodes = [], targets = [];
+  const add = (o) => { o.i = nodes.length; o.zone = zoneOf(o.p); nodes.push(o); return o; };
+  const start = add({name:'Spawn', p:DATA.start, kind:'start'});
+  const byKey = {};
+  for (const t of DATA.teeth){
+    if (t.key === 'PlasticineMembrane' && !S.plasticine) continue;
+    const task = t.task ? S[t.task] : 0;
+    byKey[t.key] = add({name:t.name, p:t.p, kind:'tooth', task, note:t.note, key:t.key});
+    targets.push(byKey[t.key].i);
+  }
+  const prec = [];
+  if (S.unlocks){
+    for (const u of DATA.unlocks){
+      const n = add({name:u.name, p:u.p, kind:'task', task: u.task ? S[u.task] : 1, note:u.note, key:u.key});
+      targets.push(n.i); byKey[u.key] = n;
+    }
+    for (const [a, b] of DATA.prec) if (byKey[a] && byKey[b]) prec.push([byKey[a].i, byKey[b].i]);
+  }
+  const edges = [];   // special edges [from, to, cost, label]
+  for (const w of DATA.warps){
+    if (!w.active && w.name !== 'PurifyingWellPortal') continue;
+    const e = add({name: w.kind === 'door' ? 'Teleport door' : 'Warp', p:w.a, kind:'warpA', wname:w.name});
+    const x = add({name: w.dest || 'Warp exit', p:w.b, kind:'warpB', wname:w.name});
+    edges.push([e.i, x.i, w.kind === 'door' ? S.door : S.warp, w.kind === 'door' ? 'door' : 'warp', w.name]);
+  }
+  const back = add({name:'Back above Moldwood', p:[24.1, -34.0, -267.0], kind:'warpB', wname:'OutOfBounds'});
+  for (const n of nodes) if (n.zone === 'sky') edges.push([n.i, back.i, fall(Math.max(0, n.p[1] - 39938)) + 0.3, 'falloff', 'Fall off the sky island']);
+  // Floyd–Warshall with path reconstruction
+  const N = nodes.length, D = new Float64Array(N*N).fill(Infinity), NX = new Int32Array(N*N).fill(-1), H = new Array(N*N);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){
+    if (i === j){ D[i*N+j] = 0; NX[i*N+j] = j; continue; }
+    if (nodes[i].zone && nodes[i].zone === nodes[j].zone){ const m = move(nodes[i].p, nodes[j].p); D[i*N+j] = m.t; NX[i*N+j] = j; H[i*N+j] = m.how; }
+  }
+  for (const [a, b, c, how, nm] of edges) if (c < D[a*N+b]){ D[a*N+b] = c; NX[a*N+b] = b; H[a*N+b] = how + ':' + nm; }
+  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++){ const dik = D[i*N+k]; if (dik === Infinity) continue;
+    for (let j = 0; j < N; j++){ const v = dik + D[k*N+j]; if (v < D[i*N+j]){ D[i*N+j] = v; NX[i*N+j] = NX[i*N+k]; } } }
+  G = {nodes, targets, prec, N, D, NX, H, start: start.i};
+}
+function path(i, j){ const out = [i]; let g = 0; while (i !== j && g++ < 500){ i = G.NX[i*G.N+j]; if (i < 0) break; out.push(i); } return out; }
+
+// ---------------- solver: precedence-aware TSP (open path) ----------------
+function cost(r){
+  const {D, N, nodes} = G; let c = 0, prev = S.start === 'spawn' ? G.start : -1;
+  for (const v of r){ if (prev >= 0) c += D[prev*N+v]; c += (nodes[v].task || 0) + (nodes[v].kind === 'tooth' ? S.pickup : 0); prev = v; }
+  return c;
+}
+function valid(r){ const pos = new Map(r.map((v, i) => [v, i])); for (const [a, b] of G.prec) if (pos.get(a) > pos.get(b)) return false; return true; }
+function greedy(){
+  const left = new Set(G.targets), r = []; let cur = S.start === 'spawn' ? G.start : null;
+  while (left.size){
+    let best = null, bc = Infinity;
+    for (const v of left){
+      if (G.prec.some(([a, b]) => b === v && left.has(a))) continue;
+      const c = cur === null ? Math.random() : G.D[cur*G.N+v] + Math.random() * 0.01;
+      if (c < bc){ bc = c; best = v; }
+    }
+    r.push(best); left.delete(best); cur = best;
+  }
+  return r;
+}
+function improve(r){
+  let best = cost(r), better = true, guard = 0;
+  while (better && guard++ < 200){
+    better = false;
+    const n = r.length;
+    for (let len = 1; len <= 3; len++) for (let i = 0; i + len <= n; i++) for (let j = 0; j <= n - len; j++){   // or-opt
+      if (j === i) continue;
+      const seg = r.slice(i, i + len), rest = r.slice(0, i).concat(r.slice(i + len));
+      const cand = rest.slice(0, j).concat(seg, rest.slice(j));
+      if (!valid(cand)) continue;
+      const c = cost(cand); if (c < best - 1e-9){ best = c; r = cand; better = true; }
+    }
+    for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++){   // 2-opt
+      const cand = r.slice(0, i).concat(r.slice(i, j + 1).reverse(), r.slice(j + 1));
+      if (!valid(cand)) continue;
+      const c = cost(cand); if (c < best - 1e-9){ best = c; r = cand; better = true; }
+    }
+  }
+  return r;
+}
+function perturb(r){
+  const n = r.length, a = 1 + Math.floor(Math.random() * (n - 3)), b = a + 1 + Math.floor(Math.random() * (n - a - 2)), c = b + 1 + Math.floor(Math.random() * (n - b - 1));
+  const cand = r.slice(0, a).concat(r.slice(b, c), r.slice(a, b), r.slice(c));
+  return valid(cand) ? cand : r.slice();
+}
+let solved = null, seed = 1;
+Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function solve(){
+  seed = 12345; buildGraph();
+  let best = improve(greedy()), bc = cost(best);
+  for (let k = 0; k < 120; k++){
+    let r = k % 4 === 0 ? improve(greedy()) : improve(perturb(best));
+    const c = cost(r); if (c < bc){ bc = c; best = r; }
+  }
+  solved = {r: best, total: bc};
+  renderRoute(); draw();
+}
+let qt = 0; function queueSolve(){ clearTimeout(qt); $('subline').textContent = 'Re-solving…'; qt = setTimeout(solve, 120); }
+
+// ---------------- route list ----------------
+const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1) + 's'; };
+const HOW = {bhop:'bhop', fling:'prop fling', fall:'fall'};
+let legs = [];
+function describe(pth){
+  const parts = [];
+  for (let k = 0; k + 1 < pth.length; k++){
+    const h = G.H[pth[k]*G.N + pth[k+1]] || '';
+    if (h.startsWith('door:')) parts.push('teleport door');
+    else if (h.startsWith('warp:')) parts.push('warp');
+    else if (h.startsWith('falloff:')) parts.push('fall off the sky');
+    else parts.push(HOW[h] || h);
+  }
+  return parts.filter((x, i) => x !== parts[i - 1]).join(' → ');
+}
+function renderRoute(){
+  const {r, total} = solved, nodes = G.nodes;
+  legs = []; let prev = S.start === 'spawn' ? G.start : null, h = '', tooth = 0, run = 0;
+  if (prev !== null) h += `<li data-i="${prev}"><span class="num start">S</span><span class="nm">Spawn</span><span class="t">0.0s</span><span class="how">by the Cartographer's house</span></li>`;
+  for (const v of r){
+    const n = nodes[v], pth = prev === null ? [v] : path(prev, v);
+    const leg = prev === null ? 0 : G.D[prev*G.N+v];
+    run += leg + (n.task || 0) + (n.kind === 'tooth' ? S.pickup : 0);
+    legs.push({from: prev, to: v, pth});
+    const isTooth = n.kind === 'tooth'; if (isTooth) tooth++;
+    n.order = isTooth ? tooth : null;
+    const how = (prev === null ? 'start here' : describe(pth) + ` · ${fmt(leg)}`) + (n.task ? ` · task ${fmt(n.task)}` : '') + (n.note ? ` · ${n.note}` : '');
+    h += `<li data-i="${v}"><span class="num ${isTooth ? '' : 'task'}">${isTooth ? tooth : '★'}</span><span class="nm">${esc(n.name)}</span><span class="t">${fmt(run)}</span><span class="how">${esc(how)}</span></li>`;
+    prev = v;
+  }
+  $('route').innerHTML = h;
+  $('total').textContent = fmt(total);
+  const flings = legs.filter(l => describe(l.pth).includes('fling')).length;
+  $('subline').textContent = `${tooth} teeth · estimated · ${flings} prop-fling legs · ${legs.filter(l => /door|warp|sky/.test(describe(l.pth))).length} legs use warps or doors`;
+  const counts = {}; for (const v of r) if (nodes[v].kind === 'tooth') counts[nodes[v].zone] = (counts[nodes[v].zone] || 0) + 1;
+  for (const b of $('tabs').children) b.querySelector('.n').textContent = counts[b.dataset.z] || '';
+}
+$('route').addEventListener('click', e => {
+  const li = e.target.closest('li'); if (!li) return;
+  const n = G.nodes[+li.dataset.i]; focusNode(n);
+  for (const x of $('route').children) x.classList.toggle('on', x === li);
+});
+
+// ---------------- map ----------------
+const cv = $('cv'), ctx = cv.getContext('2d'), fig = $('fig');
+let zone = 'moldwood', view = {x:0, z:0, s:1}, geo = [], css = {};
+// canvas can't read light-dark(), so resolve every theme colour through a real element
+function resolve(k){ const d = document.createElement('div'); d.style.color = 'var(--' + k + ')'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; }
+function readCss(){ for (const k of ['bg','ink','mute','line','geo0','geo1','tooth','teal','pink','blue','violet','panel','done']) css[k] = resolve(k); }
+function hexToRgb(c){ return (c.match(/\d+(\.\d+)?/g) || [128,128,128]).map(Number); }
+let g0, g1;
+function zoneItems(z){ return geo.filter(s => s.zone === z); }
+function fit(){
+  const items = zoneItems(zone); if (!items.length) return;
+  const xs = items.map(s => s.cx).sort((a, b) => a - b), zs = items.map(s => s.cz).sort((a, b) => a - b);
+  const q = (arr, f) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(f * (arr.length - 1))))];
+  let x0 = q(xs, 0.02), x1 = q(xs, 0.98), z0 = q(zs, 0.02), z1 = q(zs, 0.98);
+  if (G) for (const n of G.nodes) if ((n.kind === 'tooth' || n.kind === 'task') && zoneOf(n.p) === zone){ x0 = Math.min(x0, n.p[0]); x1 = Math.max(x1, n.p[0]); z0 = Math.min(z0, n.p[2]); z1 = Math.max(z1, n.p[2]); }
+  const W = fig.clientWidth, H = fig.clientHeight;
+  view = {x:(x0 + x1) / 2, z:(z0 + z1) / 2, s: Math.min(W / (x1 - x0 + 40), H / (z1 - z0 + 40))};
+  draw();
+}
+const sx = x => (x - view.x) * view.s + fig.clientWidth / 2, sz = z => -(z - view.z) * view.s + fig.clientHeight / 2;
+let marks = [];
+function draw(){
+  const W = fig.clientWidth, H = fig.clientHeight, dpr = devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (!geo.length) return;
+  const items = zoneItems(zone); let ymin = Infinity, ymax = -Infinity;
+  for (const s of items){ ymin = Math.min(ymin, s.y1); ymax = Math.max(ymax, s.y1); }
+  items.sort((a, b) => a.y1 - b.y1);
+  for (const s of items){
+    const t = ymax > ymin ? (s.y1 - ymin) / (ymax - ymin) : 0.5;
+    ctx.fillStyle = `rgba(${g0.map((c, i) => Math.round(c + (g1[i] - c) * t)).slice(0, 3).join(',')},${s.l === 8 ? 0.55 : 0.92})`;
+    if (s.l === 8) ctx.fillStyle = 'rgba(220,60,90,.55)';
+    ctx.beginPath(); s.p.forEach(([x, z], i) => i ? ctx.lineTo(sx(x), sz(z)) : ctx.moveTo(sx(x), sz(z))); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 0.6; ctx.stroke();
+  }
+  marks = [];
+  const inZ = p => zoneOf(p) === zone;
+  // small context marks
+  ctx.font = '11px Rubik,sans-serif';
+  for (const c of DATA.checkpoints) if (inZ(c.a)){ const x = sx(c.a[0]), y = sz(c.a[2]); ctx.strokeStyle = css.mute; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.closePath(); ctx.stroke(); marks.push({x, y, r:8, title:'Fungal shrine (checkpoint)', p:c.a}); }
+  for (const q of DATA.props) if (inZ(q.a)){ const x = sx(q.a[0]), y = sz(q.a[2]); ctx.fillStyle = css.mute; ctx.fillRect(x - 3, y - 3, 6, 6); marks.push({x, y, r:6, title:'Carryable ' + q.type, p:q.a}); }
+  for (const b of DATA.bouncers) if (inZ(b.a)){ const x = sx(b.a[0]), y = sz(b.a[2]); ctx.fillStyle = css.teal; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y + 4); ctx.lineTo(x - 5, y + 4); ctx.fill(); marks.push({x, y, r:6, title:'Bouncer', p:b.a}); }
+  // warps
+  for (const w of DATA.warps){
+    if (!w.active && w.name !== 'PurifyingWellPortal') continue;
+    const a = inZ(w.a), b = w.b && inZ(w.b);
+    ctx.strokeStyle = css.violet; ctx.fillStyle = css.violet; ctx.lineWidth = 1.5;
+    if (a && b){ ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(sx(w.a[0]), sz(w.a[2])); ctx.lineTo(sx(w.b[0]), sz(w.b[2])); ctx.stroke(); ctx.setLineDash([]); }
+    if (a){ const x = sx(w.a[0]), y = sz(w.a[2]); ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.stroke();
+      const dz = zoneOf(w.b); marks.push({x, y, r:9, title:(w.kind === 'door' ? 'Teleport door' : 'Warp' + (w.mult !== 1 ? ` ×${w.mult} speed` : '')) + (w.name === 'PurifyingWellPortal' ? ' (opens after the frame puzzle)' : ''), sub: dz && dz !== zone ? 'to ' + ZONES.find(z => z.id === dz).name : '', p:w.a});
+      if (dz && dz !== zone && view.s > 1.1){ ctx.fillStyle = css.violet; ctx.fillText('→ ' + ZONES.find(z => z.id === dz).name, x + 9, y + 4); } }
+    if (b){ const x = sx(w.b[0]), y = sz(w.b[2]); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
+  }
+  // route
+  if (solved){
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const l of legs){
+      for (let k = 0; k + 1 < l.pth.length; k++){
+        const A = G.nodes[l.pth[k]], B = G.nodes[l.pth[k+1]], h = G.H[A.i*G.N + B.i] || '';
+        if (!(inZ(A.p) && inZ(B.p))) continue;
+        if (h.includes(':')) continue;   // teleports drawn as warp links above
+        ctx.strokeStyle = h === 'fling' ? css.pink : h === 'fall' ? css.blue : css.teal;
+        ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(sx(A.p[0]), sz(A.p[2])); ctx.lineTo(sx(B.p[0]), sz(B.p[2])); ctx.stroke();
+        const mx = (sx(A.p[0]) + sx(B.p[0])) / 2, my = (sz(A.p[2]) + sz(B.p[2])) / 2, ang = Math.atan2(sz(B.p[2]) - sz(A.p[2]), sx(B.p[0]) - sx(A.p[0]));
+        ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(mx + 7 * Math.cos(ang), my + 7 * Math.sin(ang)); ctx.lineTo(mx + 6 * Math.cos(ang + 2.4), my + 6 * Math.sin(ang + 2.4)); ctx.lineTo(mx + 6 * Math.cos(ang - 2.4), my + 6 * Math.sin(ang - 2.4)); ctx.fill();
+      }
+    }
+  }
+  // stops
+  if (G){
+    const sp = G.nodes[G.start];
+    if (inZ(sp.p) && S.start === 'spawn') badge(sp, 'S', css.teal, '#032');
+    for (const n of G.nodes) if ((n.kind === 'tooth' || n.kind === 'task') && inZ(n.p)) badge(n, n.kind === 'tooth' ? (n.order || '') : '★', n.kind === 'tooth' ? css.tooth : css.violet, n.kind === 'tooth' ? '#2a1a00' : '#fff');
+  }
+  for (const u of DATA.unreachable) if (u.p && inZ(u.p)){ const x = sx(u.p[0]), y = sz(u.p[2]); ctx.strokeStyle = css.pink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); marks.push({x, y, r:9, title:u.name + ' (unobtainable)', sub:u.note, p:u.p}); }
+  // scale bar
+  const len = [10, 25, 50, 100, 250, 500].find(v => v * view.s > 80) || 500;
+  ctx.fillStyle = css.ink; ctx.fillRect(16, H - 24, len * view.s, 3); ctx.font = '12px Rubik,sans-serif'; ctx.fillText(len + ' u', 16, H - 30);
+}
+function badge(n, label, bg, fg){
+  const x = sx(n.p[0]), y = sz(n.p[2]);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x + 1, y + 2, 12, 0, 7); ctx.fill();
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill();
+  ctx.fillStyle = fg; ctx.font = '700 12px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, y + 0.5);
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  marks.push({x, y, r:14, title:n.name, sub:(n.note || '') + (n.task ? ` Task about ${n.task}s.` : ''), p:n.p, top:true});
+}
+function focusNode(n){
+  zone = zoneOf(n.p) || zone; setTabs();
+  if (view.s < 1.2) view.s = 1.6;
+  view.x = n.p[0]; view.z = n.p[2]; draw();
+}
+// pan / zoom
+let drag = null; const pts = new Map();
+fig.addEventListener('pointerdown', e => { fig.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]); drag = {x:e.offsetX, y:e.offsetY, vx:view.x, vz:view.z}; fig.style.cursor = 'grabbing'; });
+fig.addEventListener('pointermove', e => {
+  if (pts.has(e.pointerId)){
+    const prevPts = [...pts.values()]; pts.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (pts.size === 2){ const [a, b] = [...pts.values()], [c, d] = prevPts; const k = Math.hypot(a[0]-b[0], a[1]-b[1]) / Math.max(1, Math.hypot(c[0]-d[0], c[1]-d[1])); view.s = Math.min(40, Math.max(0.05, view.s * k)); draw(); return; }
+    if (drag){ view.x = drag.vx - (e.offsetX - drag.x) / view.s; view.z = drag.vz + (e.offsetY - drag.y) / view.s; draw(); }
+    return;
+  }
+  hover(e.offsetX, e.offsetY);
+});
+const up = e => { pts.delete(e.pointerId); drag = null; fig.style.cursor = 'grab'; };
+fig.addEventListener('pointerup', up); fig.addEventListener('pointercancel', up);
+fig.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+fig.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, e.deltaY < 0 ? 1.18 : 1 / 1.18); }, {passive:false});
+function zoomAt(px, py, k){
+  const wx = (px - fig.clientWidth / 2) / view.s + view.x, wz = -(py - fig.clientHeight / 2) / view.s + view.z;
+  view.s = Math.min(40, Math.max(0.05, view.s * k));
+  view.x = wx - (px - fig.clientWidth / 2) / view.s; view.z = wz + (py - fig.clientHeight / 2) / view.s; draw();
+}
+$('zin').onclick = () => zoomAt(fig.clientWidth / 2, fig.clientHeight / 2, 1.4);
+$('zout').onclick = () => zoomAt(fig.clientWidth / 2, fig.clientHeight / 2, 1 / 1.4);
+$('zfit').onclick = fit;
+function hover(x, y){
+  let best = null, bd = Infinity;
+  for (const m of marks){ const d = Math.hypot(m.x - x, m.y - y) - (m.top ? 4 : 0); if (d < m.r && d < bd){ bd = d; best = m; } }
+  const tip = $('tip');
+  if (!best){ tip.style.display = 'none'; return; }
+  tip.innerHTML = `<b>${esc(best.title)}</b>${best.sub ? esc(best.sub) + '<br>' : ''}<span style="color:var(--mute)">x ${best.p[0].toFixed(1)} · y ${best.p[1].toFixed(1)} · z ${best.p[2].toFixed(1)}</span>`;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(x + 14, fig.clientWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(y + 14, fig.clientHeight - tip.offsetHeight - 8) + 'px';
+}
+// tabs
+function setTabs(){ for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.z === zone); }
+$('tabs').innerHTML = ZONES.map(z => `<button data-z="${z.id}" aria-pressed="${z.id === zone}">${z.name}<span class="n"></span></button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; zone = b.dataset.z; setTabs(); fit(); });
+// side tabs
+$('tRoute').onclick = () => { $('pRoute').hidden = false; $('pSet').hidden = true; $('tRoute').setAttribute('aria-pressed', true); $('tSet').setAttribute('aria-pressed', false); };
+$('tSet').onclick = () => { $('pRoute').hidden = true; $('pSet').hidden = false; $('tRoute').setAttribute('aria-pressed', false); $('tSet').setAttribute('aria-pressed', true); };
+$('solve').onclick = solve;
+$('copy').onclick = async () => {
+  const lines = [...$('route').children].map(li => `${li.querySelector('.num').textContent}. ${li.querySelector('.nm').textContent}  [${li.querySelector('.t').textContent}]  ${li.querySelector('.how').textContent}`);
+  try { await navigator.clipboard.writeText(`Spectral Map tooth route, estimated ${$('total').textContent}\n` + lines.join('\n')); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Copy blocked'; }
+  setTimeout(() => $('copy').textContent = 'Copy route', 1600);
+};
+new ResizeObserver(() => draw()).observe(fig);
+new MutationObserver(() => { readCss(); g0 = hexToRgb(css.geo0); g1 = hexToRgb(css.geo1); draw(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readCss(); g0 = hexToRgb(css.geo0); g1 = hexToRgb(css.geo1); draw(); });
+
+buildSettings(); readCss(); g0 = hexToRgb(css.geo0); g1 = hexToRgb(css.geo1);
+solve();
+fetch('geometry.json').then(r => r.json()).then(g => {
+  geo = g.map(s => { const cx = s.p.reduce((a, q) => a + q[0], 0) / s.p.length, cz = s.p.reduce((a, q) => a + q[1], 0) / s.p.length; return Object.assign(s, {cx, cz, zone: zoneOf([cx, (s.y0 + s.y1) / 2, cz])}); });
+  $('load').remove(); fit();
+}).catch(() => { $('load').textContent = 'Could not load the level geometry; markers and route still work.'; fit(); });
+}
+</script>
+</body>
+</html>
