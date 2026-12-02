@@ -1,0 +1,32 @@
+SPECTRAL MAP TOOLS  (for the Spectral Map demo)
+================================================
+
+INSTALL
+1. In Steam, right-click "Spectral Map Demo" > Manage > Browse local files.
+   This opens the game folder (the one containing "Spectral Map.exe").
+2. Copy EVERYTHING inside this zip's "SpectralMapTools_v1" folder into that game folder:
+     winhttp.dll
+     doorstop_config.ini
+     .doorstop_version   (hidden-looking file, copy it too)
+     SpectralMapTools\   (folder)
+3. Launch the game normally from Steam. Load into the level and press F1.
+
+HOTKEYS (change them in the menu's Keys tab)
+  F1  Menu                 F6  Load state
+  F2  Toggle info panel    F7  Previous slot
+  F3  Fly / noclip         F8  Next slot
+  F4  Unlimited meter      F9  Show triggers
+  F5  Save state           F10 Show collision
+  Home  Teleport to checkpoint
+  Insert  Spawn carryable TV at crosshair     Delete  Remove last spawned TV
+
+Fly controls: WASD, Space up, Ctrl down, Shift fast, Alt slow, mouse wheel = speed.
+
+UNINSTALL / TURN OFF
+  Delete winhttp.dll from the game folder (that alone disables the mod).
+  To remove completely, also delete doorstop_config.ini, .doorstop_version and the SpectralMapTools folder.
+
+NOTES
+- Your own settings and save states are stored in SpectralMapTools\ (config.ini, states\).
+- "Set checkpoint here" writes to the game's real save slot.
+- If something goes wrong, send SpectralMapTools\log.txt to Murphy.

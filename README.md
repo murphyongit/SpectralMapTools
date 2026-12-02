@@ -1,0 +1,37 @@
+# Spectral Map Tools
+
+Practice / debug mod for the **Spectral Map** demo (Unity 6000.3, Mono).
+
+## Features
+- **Noclip / fly** (WASD, Space/Ctrl up/down, Shift fast, Alt slow, wheel = speed)
+- **Save states**: 10 slots per level: position, view, velocity, meter, health (persist between sessions)
+- **HUD**: speed (game units/s), velocity vector, position, yaw/pitch/direction, state, meter/HP bars, speed graph, input display, centre speedometer
+- **Unlimited meter**, god mode, disable kill zones, game-speed slider, teleports
+- **Trigger visualizer**: checkpoints (with respawn point and facing), kill zones, warps, bouncers, effects and event triggers, with labels showing what each trigger calls; x-ray through walls
+- **Collision view** around the player
+- **Tooth tracker**: all 25 teeth marked (available / locked / NPC / collected / unreachable) with a list and teleport buttons
+- **Carryable TV spawner** at the crosshair
+- In-game menu (F1) with rebindable hotkeys
+
+## Install
+See `dist/README.txt` (included in the release zip). In short: copy `winhttp.dll`, `doorstop_config.ini`,
+`.doorstop_version` and the `SpectralMapTools` folder into the game folder, then launch from Steam.
+
+## How it loads
+BepInEx 5's preloader crashes this game (Unity 6000.3 can't handle a patched `UnityEngine.CoreModule` loaded from memory),
+so the mod uses **UnityDoorstop 4.6.0** directly with a tiny loader (`SMLoader.dll`). The loader waits for `Assembly-CSharp` to load,
+then `SpectralMapTools.dll` applies Harmony patches and creates its MonoBehaviour from the first manager `Awake`.
+
+### Unity 6.3 IMGUI gotcha
+Mixing more than one runtime `Font` (`Font.CreateDynamicFontFromOSFont`) in IMGUI makes labels show other labels' text.
+The UI uses a single font for everything.
+
+## Build
+```
+mkdir refs && cp "<game>/Spectral Map_Data/Managed/"*.dll refs/ && cp 0Harmony.dll refs/
+./build.sh
+```
+Runtime deps shipped alongside: HarmonyX `0Harmony.dll`, `MonoMod.RuntimeDetour.dll`, `MonoMod.Utils.dll`, `Mono.Cecil*.dll` (from BepInEx 5.4.23).
+
+## tools/
+Python (dnfile / UnityPy) scripts used to reverse the game: metadata dump, IL disassembly, tooth/trigger/dialogue/UnityEvent extraction.
