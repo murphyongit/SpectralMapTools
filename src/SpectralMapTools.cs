@@ -32,7 +32,7 @@ namespace SpectralMapTools
         // ---------- keys ----------
         public class Bind { public string label; public Opt opt; public Bind(string l, Opt o) { label = l; opt = o; } }
         public readonly List<Bind> binds = new List<Bind>();
-        Opt kSpawnTv, kRemoveTv, kTeeth;
+        Opt kSpawnTv, kRemoveTv, kTeeth, kBackfaces;
         Opt kMenu, kHud, kNoclip, kMeter, kSave, kLoad, kPrevSlot, kNextSlot, kTriggers, kCollision, kGod, kTpCheckpoint, kTpLook, kTrail, kNoKill;
         Opt cfgUiScale, cfgLineWidth;
         public Opt rebinding;
@@ -95,6 +95,7 @@ namespace SpectralMapTools
             kSpawnTv = BindKey("Spawn TV at crosshair", "SpawnTV", "Insert");
             kRemoveTv = BindKey("Remove last TV", "RemoveTV", "Delete");
             kTeeth = BindKey("Show teeth", "Teeth", "");
+            kBackfaces = BindKey("Passable-surface scanner", "BackfaceScanner", "");
             cfgUiScale = Cfg.Bind("UIScale", "1");
             cfgLineWidth = Cfg.Bind("LineWidth", "2.5");
             float.TryParse(cfgUiScale.Value, NumberStyles.Float, IC, out uiScale); if (uiScale < 0.3f) uiScale = 1f;
@@ -166,6 +167,7 @@ namespace SpectralMapTools
                 if (Pressed(kTpLook)) TeleportToCrosshair();
                 if (Pressed(kSpawnTv)) SpawnTvAtCrosshair();
                 if (Pressed(kRemoveTv)) RemoveLastTv();
+                if (Pressed(kBackfaces)) { showBackfaces = !showBackfaces; Status("Passable-surface scanner " + (showBackfaces ? "ON" : "OFF")); }
                 if (Pressed(kTeeth)) { showTeeth = !showTeeth; Status("Teeth markers " + (showTeeth ? "ON" : "OFF")); }
                 if (Pressed(kTrail)) { showTrail = !showTrail; trailPts.Clear(); trailSpd.Clear(); Status("Trail " + (showTrail ? "ON" : "OFF")); }
             }
@@ -188,6 +190,7 @@ namespace SpectralMapTools
                 if (trailTimer <= 0f) { trailTimer = 0.03f; trailPts.Add(pc.transform.position); trailSpd.Add(h); if (trailPts.Count > 1500) { trailPts.RemoveAt(0); trailSpd.RemoveAt(0); } }
             }
             UpdateTeeth();
+            UpdateBackfaces();
             tvSaveTimer -= Time.unscaledDeltaTime; if (tvSaveTimer <= 0f) { tvSaveTimer = 10f; if (spawnedTVs.Count > 0) SaveTvs(); }
             if (showTriggers) { scanTimer -= Time.unscaledDeltaTime; if (scanTimer <= 0f) { scanTimer = 3f; ScanTriggers(); } UpdateInside(); }
             if (showCollision) { nearTimer -= Time.unscaledDeltaTime; if (nearTimer <= 0f) { nearTimer = 0.25f; nearColliders = Physics.OverlapSphere(pc.transform.position, collisionRadius, ~0, QueryTriggerInteraction.Ignore); } }
@@ -549,6 +552,7 @@ namespace SpectralMapTools
             }
 
             DrawTeeth(cam);
+            DrawBackfaces(cam);
 
             if (showArrow && pc.rb != null)
             {
@@ -1448,6 +1452,10 @@ namespace SpectralMapTools
             p.collisionMeshWire = Switch(p.collisionMeshWire, "Full mesh wireframe");
             Section("LINES");
             float lw = Slider(p.lineWidth, 1f, 8f, "Line thickness", "0.0"); if (Mathf.Abs(lw - p.lineWidth) > 0.01f) p.ApplyLineWidth(lw);
+            Section("GLITCH HUNTING");
+            p.showBackfaces = Switch(p.showBackfaces, "Passable-surface scanner (pink)", K(Key_("Passable-surface scanner")));
+            Hint("Most level walls are one-sided triangle meshes. Pink marks surfaces whose BACK faces you: walls you are behind, which the player may be able to walk through from your side." + (p.showBackfaces ? "  (" + p.bfCount + " points)" : ""));
+            p.backfaceRange = Slider(p.backfaceRange, 5f, 200f, "Scan range", "0");
             Section("MOVEMENT");
             p.showArrow = Switch(p.showArrow, "Velocity arrow at your feet");
             bool tr = Switch(p.showTrail, "Movement trail (colour = speed)", K(Key_("Movement trail"))); if (tr != p.showTrail) p.showTrail = tr;

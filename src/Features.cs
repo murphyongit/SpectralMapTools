@@ -291,5 +291,64 @@ namespace SpectralMapTools
             Teleport(t.pos + Vector3.up * 1.2f, fYaw(pc), fPitch(pc), Vector3.zero, Vector3.zero);
             Status("Teleported to " + t.def.name);
         }
+    
+        // =============================== Backface scanner ===============================
+        // Level walls are mostly non-convex MeshColliders = one-sided triangle shells. This scans
+        // in front of you for surfaces whose BACK faces you (only hit when backface queries are on).
+        // Those are candidates you may be able to pass through from your side.
+        public bool showBackfaces;
+        public float backfaceRange = 60f;
+        struct BfHit { public Vector3 p, n; public float t; }
+        readonly List<BfHit> bfHits = new List<BfHit>(4096);
+        float bfTimer;
+        public int bfCount;
+
+        void UpdateBackfaces()
+        {
+            if (!showBackfaces || pc == null) { bfHits.Clear(); bfCount = 0; return; }
+            float now = Time.unscaledTime;
+            bfHits.RemoveAll(h => now - h.t > 1.5f);
+            bfTimer -= Time.unscaledDeltaTime;
+            if (bfTimer > 0f) return;
+            bfTimer = 0.1f;
+            var cam = Camera.main; if (cam == null) return;
+            var origin = cam.transform.position;
+            int mask = ~((1 << 3) | (1 << 18) | (1 << 26) | (1 << 15)); // ignore player, feet, held, viewmodel
+            bool old = Physics.queriesHitBackfaces;
+            const int W = 40, H = 24;
+            float jitterX = UnityEngine.Random.value, jitterY = UnityEngine.Random.value;
+            for (int iy = 0; iy < H; iy++)
+                for (int ix = 0; ix < W; ix++)
+                {
+                    var ray = cam.ViewportPointToRay(new Vector3((ix + jitterX) / W, (iy + jitterY) / H, 0f));
+                    RaycastHit back, front;
+                    Physics.queriesHitBackfaces = true;
+                    bool hb = Physics.Raycast(ray.origin, ray.direction, out back, backfaceRange, mask, QueryTriggerInteraction.Ignore);
+                    Physics.queriesHitBackfaces = false;
+                    if (!hb) continue;
+                    bool hf = Physics.Raycast(ray.origin, ray.direction, out front, backfaceRange, mask, QueryTriggerInteraction.Ignore);
+                    if (hf && front.distance <= back.distance + 0.02f) continue;     // first thing is a normal front face
+                    if (!(back.collider is MeshCollider)) continue;                  // only triangle meshes are one-sided
+                    bfHits.Add(new BfHit { p = back.point, n = back.normal, t = now });
+                }
+            Physics.queriesHitBackfaces = old;
+            bfCount = bfHits.Count;
+        }
+
+        void DrawBackfaces(Camera cam)
+        {
+            if (!showBackfaces) return;
+            var col = Ui.Hex(0xFF3DDB);
+            float now = Time.unscaledTime;
+            foreach (var h in bfHits)
+            {
+                float a = Mathf.Clamp01(1.5f - (now - h.t));
+                var n = h.n; var t1 = Vector3.Cross(n, Mathf.Abs(n.y) > 0.9f ? Vector3.right : Vector3.up).normalized; var t2 = Vector3.Cross(n, t1);
+                float s = Mathf.Clamp((h.p - cam.transform.position).magnitude * 0.012f, 0.05f, 0.6f);
+                var c = col; c.a = 0.55f * a;
+                var p = h.p - n * 0.01f;
+                world.Quad(p - t1 * s - t2 * s, p + t1 * s - t2 * s, p + t1 * s + t2 * s, p - t1 * s + t2 * s, c);
+            }
+        }
     }
 }
