@@ -1390,6 +1390,12 @@ namespace SpectralMapTools
 
         void TabSpawn()
         {
+            Section("WATCHDOG PRACTICE");
+            Hint("The watchdog is the striker at Gore Castle (2000 HP). Respawn brings it back if dead, or heals it to full if alive. Your save is not changed; killing it again counts as a normal kill.");
+            GUILayout.BeginHorizontal();
+            if (Button("Respawn / heal watchdog", true)) p.RespawnWatchdog();
+            if (Button("Teleport to watchdog")) p.TeleportToWatchdog();
+            GUILayout.EndHorizontal();
             Section("CARRYABLE OBJECTS");
             Hint("Spawns copies of the small objects you can pick up and carry. Nothing on the map is removed.");
             GUILayout.BeginHorizontal();
@@ -1614,6 +1620,7 @@ namespace SpectralMapTools
             P(h, typeof(MagicManagement), "Drain", "DrainPrefix", null);
             P(h, typeof(HP), "Damage", "DamagePrefix", null);
             try { EnemyBarHooks.Apply(h); } catch (Exception e) { Log("Enemy bar hook failed: " + e.Message); }
+            try { WatchdogHooks.Apply(h); } catch (Exception e) { Log("Watchdog hook failed: " + e.Message); }
             P(h, typeof(CheckpointManager), "SaveCurrentCheckpoint", "SaveCpPrefix", "SaveCpPostfix");
             foreach (var t in new[] { typeof(AudioManager), typeof(CursorManager), typeof(CheckpointManager), typeof(EventManager), typeof(DeathManager), typeof(FeedManager) })
                 P(h, t, "Awake", null, "Spawn");
