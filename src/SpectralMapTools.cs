@@ -96,6 +96,7 @@ namespace SpectralMapTools
             kRemoveTv = BindKey("Remove last spawned object", "RemoveTV", "Delete");
             kNextProp = BindKey("Cycle spawn object", "CycleSpawnObject", "PageUp");
             kTeeth = BindKey("Show teeth", "Teeth", "");
+            kZoom = BindKey("Zoom (hold)", "Zoom", "C");
             kBackfaces = BindKey("Passable-surface scanner", "BackfaceScanner", "");
             cfgUiScale = Cfg.Bind("UIScale", "1");
             cfgLineWidth = Cfg.Bind("LineWidth", "2.5");
@@ -148,6 +149,7 @@ namespace SpectralMapTools
         {
             if (pc == null) { findTimer -= Time.unscaledDeltaTime; if (findTimer <= 0f) { findTimer = 1f; FindPlayer(); } }
             try { UpdateEnemyBar(); } catch { }
+            try { UpdateRangeCheck(); } catch { }
             if (statusTimer > 0f) statusTimer -= Time.unscaledDeltaTime;
 
             if (rebinding != null) { HandleRebind(); }
@@ -216,9 +218,10 @@ namespace SpectralMapTools
         void LateUpdate()
         {
             var cam = Camera.main;
+            try { ApplyZoom(cam); } catch { }
             world.Begin();
             labels.Clear();
-            if (cam != null && pc != null) BuildWorld(cam);
+            if (cam != null && pc != null) { BuildWorld(cam); try { DrawWorms(cam); } catch { } }
             world.End(cam, xray);
         }
 
@@ -969,6 +972,7 @@ namespace SpectralMapTools
             if ((p.showLabels && p.showTriggers) || (p.showTeeth && p.showTeethLabels)) DrawLabels();
             if (p.showHud) DrawHud();
             if (p.showEnemyBar) DrawEnemyBar();
+            if (p.showRangeCheck && !p.showMenu) DrawRangeBadge();
             DrawToast();
             if (p.showMenu) DrawMenu();
         }
@@ -1018,6 +1022,23 @@ namespace SpectralMapTools
         }
 
         // ---------- HUD ----------
+        void DrawRangeBadge()
+        {
+            if (p.rangeState == 0) return;
+            string t; Color c;
+            switch (p.rangeState)
+            {
+                case 1: t = "IN RANGE  " + p.rangeTarget + "  " + p.rangeDist.ToString("0") + " u  (" + (p.rangeDist / Plugin.FireballSpeed).ToString("0.0") + " s)"; c = Hex(0x46D18A); break;
+                case 3: t = "TOO FAR  " + p.rangeTarget + "  " + p.rangeDist.ToString("0") + " u  (max 200)"; c = Hex(0xE5484D); break;
+                case 4: t = "surface  " + p.rangeDist.ToString("0") + " u  (" + (p.rangeDist / Plugin.FireballSpeed).ToString("0.0") + " s)"; c = Sub; break;
+                default: t = "beyond fireball range (200 u)"; c = Hex(0xE5484D); break;
+            }
+            var sz = Size(t, sSub); float w = sz.x + 34 * S, h = 26 * S, x = (Screen.width - w) / 2, y = Screen.height / 2 + 40 * S;
+            Box(new Rect(x, y, w, h), new Color(0.05f, 0.06f, 0.09f, 0.75f), round10);
+            Box(new Rect(x + 9 * S, y + 8 * S, 10 * S, 10 * S), c, circle);
+            Text(new Rect(x + 25 * S, y + 2 * S, sz.x + 6 * S, h), t, sSub, c == Sub ? Sub : Txt);
+        }
+
         void DrawEnemyBar()
         {
             HP h = null; bool recent = p.barTarget != null && Time.time - p.barLastHitTime < 6f;
@@ -1524,6 +1545,11 @@ namespace SpectralMapTools
             p.showGraph = Switch(p.showGraph, "Speed history graph");
             p.showInput = Switch(p.showInput, "Input display");
             p.showEnemyBar = Switch(p.showEnemyBar, "Enemy health bar (top of screen)");
+            p.showRangeCheck = Switch(p.showRangeCheck, "Fireball range check under the crosshair");
+            p.showWorms = Switch(p.showWorms, "Mark the worms (quest slugs)");
+            Section("ZOOM");
+            Hint("Hold [" + (K(Key_("Zoom (hold)")) ?? "-") + "] to zoom; scroll while holding to change how far.");
+            p.zoomFactor = Slider(p.zoomFactor, 1.5f, 12f, "Zoom amount", "0.0");
             Section("SIZE");
             float us = Slider(p.uiScale, 0.5f, 2.5f, "UI scale", "0.00"); if (Mathf.Abs(us - p.uiScale) > 0.005f) p.ApplyUiScale(us);
             Section("STATS");
