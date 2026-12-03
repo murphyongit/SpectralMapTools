@@ -1462,6 +1462,10 @@ namespace SpectralMapTools
             p.showBackfaces = Switch(p.showBackfaces, "Passable-surface scanner (pink)", K(Key_("Passable-surface scanner")));
             Hint("Most level walls are one-sided triangle meshes. Pink marks surfaces whose BACK faces you: walls you are behind, which the player may be able to walk through from your side." + (p.showBackfaces ? "  (" + p.bfCount + " points)" : ""));
             p.backfaceRange = Slider(p.backfaceRange, 5f, 200f, "Scan range", "0");
+            Section("ROUTE MAP");
+            if (p.scanning) Hint("Scanning the level (" + p.scanStage + ")…  " + (p.scanProgress * 100f).ToString("0") + "%  — please wait, don't close the game.");
+            else if (Button("Scan level collision for the route map", true)) p.StartLevelScan();
+            Hint(p.scanResult != "" ? p.scanResult : "Measures every floor, wall and mold exactly as the game's physics sees it, so the route map stops guessing. Takes a few minutes.");
             Section("MOVEMENT");
             p.showArrow = Switch(p.showArrow, "Velocity arrow at your feet");
             bool tr = Switch(p.showTrail, "Movement trail (colour = speed)", K(Key_("Movement trail"))); if (tr != p.showTrail) p.showTrail = tr;

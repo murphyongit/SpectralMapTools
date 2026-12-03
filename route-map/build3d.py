@@ -17,7 +17,7 @@ if pf and os.path.exists(pf):
         if d[i] <= eps: return [P[0], P[-1]]
         return rdp(P[:i + 2], eps)[:-1] + rdp(P[i + 1:], eps)
     # unconnected points (door triggers inside frames) borrow the paths of the nearest connected point within 12 u
-    src = open('/home/claude/tools/paths14.py').read()
+    src = open('/home/claude/tools/paths15.py').read()
     pre = src[:src.index("# ---- triangles ----")].replace("html = open(f'{MAP}/pub/index.html').read()\nDATA = json.loads(re.search(r'const DATA = (\\{.*?\\});\\n', html).group(1))", "DATA = json.load(open(f'{MAP}/data3d.json'))")
     g = {}; exec(pre, g)
     pairs = PJ['pairs']; seen = set()
