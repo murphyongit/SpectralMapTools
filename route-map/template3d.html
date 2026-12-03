@@ -136,7 +136,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 </main>
 <section class="notes">
   <p><b>The model.</b> Every wall, floor and platform is the game's own collision geometry. The developer-built rooms and walls are the exact triangles. The big organic mold pieces (majormold, moldbase, the polluted shrooms) are kept in a separate 1.6 GB file, so for now they're drawn as their bounding shapes, in lighter see-through clay. Use <b>Cut away above</b> to slice off ceilings and look into interiors.</p>
-  <p><b>How the times are estimated.</b> Physics comes from the player controller: gravity 20, jump speed 8 (1.6 u high), Gore Blast +15 u/s away from your aim (about 13 u when aimed down at a jump's peak), falling capped at 50 u/s, grapple range 20. Ground legs follow real paths worked out through the level's collision (a 1 to 2 u voxel grid): they go around rocks and walls and through doorways, may drop off ledges freely, and only climb where there's ground to stand on, with a heavy penalty for climbing through open air (blast or grapple). Bhop legs pay a pre-speed run-up once (or go at no-run-up speed if that's quicker for a short hop), then travel at 30 to 50 u/s. Prop flings fly the straight line over obstacles. The prop is launched away and lost, so each fling first detours to a fresh prop, and the route list names which prop each fling uses and warns when none is left nearby. Climbing costs extra, and falling happens alongside horizontal travel. <b>Prop flinging only becomes available after you get the slime grapple from the Hidden Toad</b>, so every leg before that point is bhop only. Treat the total as a ballpark and the order as the useful part.</p>
+  <p><b>How the times are estimated.</b> Physics comes from the player controller: gravity 20, jump speed 8 (1.6 u high), Gore Blast +15 u/s away from your aim (about 13 u when aimed down at a jump's peak), falling capped at 50 u/s, grapple range 20. Ground legs follow real paths worked out through the level's collision (a 1 to 2 u voxel grid): they go around rocks and walls and through doorways, may drop off ledges freely, and only climb where there's ground to stand on, with a heavy penalty for climbing through open air (blast or grapple). Gaps are crossed only by jumps simulated with the game's numbers (jump speed 8, gravity 20): the arc must clear walls and land on standable ground; a standing jump is about 12 u/s, and anything farther needs run-up room behind the takeoff and a pre-speeded 30 to 50 u/s, so that leg pays the pre-speed time. Bhop legs pay a pre-speed run-up once (or go at no-run-up speed if that's quicker for a short hop), then travel at 30 to 50 u/s. Prop flings fly the straight line over obstacles. The prop is launched away and lost, so each fling first detours to a fresh prop, and the route list names which prop each fling uses and warns when none is left nearby. Climbing costs extra, and falling happens alongside horizontal travel. <b>Prop flinging only becomes available after you get the slime grapple from the Hidden Toad</b>, so every leg before that point is bhop only. Treat the total as a ballpark and the order as the useful part.</p>
   <p><b>Unlock steps.</b> The Hidden Toad gives the slime grapple (talk to it twice). Romo's tooth needs you to talk to Romo, visit the other hive hut, then come back. The hidden hut needs the mold switch. The sky tooth needs the PurifyingMolds frame puzzle, which opens the well portal. To leave the sky, fall off the island and the out-of-bounds trigger drops you above Moldwood. Plasticine Membrane is included because it's reachable, even though the game counts it as Advanced Shroom Wall.</p>
 </section>
 <script type="module">
@@ -218,10 +218,14 @@ const PATHED = new Set(); for (const k in PATHS){ const [x, y] = k.split('|'); P
 const bhopTime = d => Math.min(d / S.bhop0, S.preSpeed + d / S.bhop);
 function move(A, B, canFling){
   const a = A.p, b = B.p, P = legPath(A, B), dy = b[1] - a[1];
-  if (!P && PATHED.has(A.id) && PATHED.has(B.id)) return {t: Infinity, how: 'sealed'};   // no way through on foot (sealed room, reached by teleport)
+  if (!P && PATHED.has(A.id) && PATHED.has(B.id) && !(b[1] < a[1] - 2 && Math.hypot(b[0]-a[0], b[2]-a[2]) <= 25)) return {t: Infinity, how: 'sealed'};   // no way through on foot (sealed room, reached by teleport)
+  const dropOK = !P && b[1] < a[1] - 2 && Math.hypot(b[0]-a[0], b[2]-a[2]) <= 25;   // with no computed path you can still just drop straight down
+  if (!P && !dropOK && Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]) > 20) return {t: Infinity, how: 'sealed'};   // a point we couldn't path to: only a short step is trusted   // a door we couldn't path to: only a short step is trusted (small sealed rooms excepted)
+  if (P && P[5] > 13.5 && !canFling) return {t: Infinity, how: 'sealed'};   // a straight-up climb taller than jump + Gore Blast needs the slime grapple
   // ground route: real path through the level when we have one, otherwise straight line with a detour allowance
   const h = P ? P[0] * S.path : dist2(a, b) * S.path * 1.2, up = P ? P[1] : Math.max(0, dy), dn = P ? P[2] : Math.max(0, -dy);
-  const th = bhopTime(h), tfall = fall(dn);
+  // a leg with a jump longer than a standing jump needs the pre-speed run-up before it
+  const th = P && P[4] > 0 ? S.preSpeed + h / S.bhop : bhopTime(h), tfall = fall(dn);
   let t = Math.max(th, tfall) + up / S.climb, how = tfall > th && dn > 6 ? 'fall' : 'bhop';
   // a prop fling flies over obstacles, so it uses the straight line
   const ds = dist2(a, b);
@@ -303,6 +307,10 @@ function greedy(){
       if (G.prec.some(([a, b]) => b === v && left.has(a))) continue;
       const c = cur === null ? Math.random() : M.D[cur*G.N+v] + Math.random() * 0.01;
       if (c < bc){ bc = c; best = v; }
+    }
+    if (best === null){   // dead end in the current state (e.g. needs the grapple): go for the grapple, else any allowed stop
+      const ok = [...left].filter(v => !G.prec.some(([a, b]) => b === v && left.has(a)));
+      best = left.has(G.grapple) ? G.grapple : ok[0];
     }
     r.push(best); left.delete(best); cur = best; if (best === G.grapple) fl = true; if (best === G.puzzle) po = true;
   }
