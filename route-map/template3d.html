@@ -136,7 +136,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 </main>
 <section class="notes">
   <p><b>The model.</b> Every wall, floor and platform is the game's own collision geometry. The developer-built rooms and walls are the exact triangles. The big organic mold pieces (majormold, moldbase, the polluted shrooms) are kept in a separate 1.6 GB file, so for now they're drawn as their bounding shapes, in lighter see-through clay. Use <b>Cut away above</b> to slice off ceilings and look into interiors.</p>
-  <p><b>How the times are estimated.</b> Physics comes from the player controller: gravity 20, jump speed 8 (1.6 u high), Gore Blast +15 u/s away from your aim (about 13 u when aimed down at a jump's peak), falling capped at 50 u/s, grapple range 20. Ground legs follow real paths worked out through the level's collision (a 1 to 2 u voxel grid): they go around rocks and walls and through doorways, may drop off ledges freely, and only climb where there's ground to stand on, with a heavy penalty for climbing through open air (blast or grapple). Gaps are crossed only by jumps simulated with the game's numbers (jump speed 8, gravity 20): the arc must clear walls and land on standable ground; a standing jump is about 12 u/s, and anything farther needs run-up room behind the takeoff and a pre-speeded 30 to 50 u/s, so that leg pays the pre-speed time. Bhop legs pay a pre-speed run-up once (or go at no-run-up speed if that's quicker for a short hop), then travel at 30 to 50 u/s. Prop flings fly the straight line over obstacles. The prop is launched away and lost, so each fling first detours to a fresh prop, and the route list names which prop each fling uses and warns when none is left nearby. Climbing costs extra, and falling happens alongside horizontal travel. <b>Prop flinging only becomes available after you get the slime grapple from the Hidden Toad</b>, so every leg before that point is bhop only. Treat the total as a ballpark and the order as the useful part.</p>
+  <p><b>How the times are estimated.</b> Everything comes from the game itself. The level is an in-game physics scan (every floor, wall and mold exactly as the game's collision sees it, with your 0.5 × 2 u player capsule), doors are set as on a fresh save, and movement follows the player controller's code: air strafing builds bhop speed as √(8² + 225·t) up to your top speed; jumps are 8 u/s up with gravity 20 (1.6 u high) plus 0.25 s of coyote time, and a gap is only crossed if that arc clears it at a speed you could have built up. With the Spectral Flame you also get rocket jumps (jump + blast at your feet, about 21 u/s up), blast-boosted starts and wall climbs (about 3.5 u per shot, one bar of meter is about 35 u, then an on-beat reload); with the slime hook, grapple pulls to surfaces within 20 u. Bounce pads, the four ridable platforms, teleport doors and warps are included; after a teleport you drop to the floor below the exit. Prop flings fly the straight line over obstacles, need a fresh prop each time, and are only used where the leg is possible at all. Task times (Begsplat's score, the frame puzzle, the striker) are the sliders below.</p>
   <p><b>Unlock steps.</b> The Hidden Toad gives the slime grapple (talk to it twice). Romo's tooth needs you to talk to Romo, visit the other hive hut, then come back. The hidden hut needs the mold switch. The sky tooth needs the PurifyingMolds frame puzzle, which opens the well portal. To leave the sky, fall off the island and the out-of-bounds trigger drops you above Moldwood. Plasticine Membrane is included because it's reachable, even though the game counts it as Advanced Shroom Wall.</p>
 </section>
 <script type="module">
@@ -165,15 +165,15 @@ function zoneOf(p){
 
 // ===================== settings =====================
 const S = {bhop:38, bhop0:12, preSpeed:2, fling:120, flingSetup:2.5, flingMin:50, carry:false, climb:6, path:1.3, door:1.0, warp:0.3, pickup:0.3,
-  tStriker:15, tBozot:30, tBegsplat:60, tPuzzle:20, tToad:8, tSeed:8, tFlame:12, bhopPre:24, plasticine:true, unlocks:true, haveGrapple:false, haveFlame:false, start:'spawn'};
-S.path = 1.1;
-try { Object.assign(S, JSON.parse(localStorage.getItem('smroute3d4') || '{}')); } catch (e) {}
+  tStriker:35, tBozot:30, tBegsplat:60, tPuzzle:20, tToad:8, tSeed:8, tFlame:12, tSky:30, bhopPre:34, blastBoost:12, reload:2.5, plasticine:true, unlocks:true, haveGrapple:false, haveFlame:false, start:'spawn'};
+S.path = 1.05; S.bhop = 45;
+try { Object.assign(S, JSON.parse(localStorage.getItem('smroute3d5') || '{}')); } catch (e) {}
 const SLIDERS = [
-  ['Movement', [['bhop','Top speed with the Spectral Flame (bhop + blast jumps)',15,60,1,'u/s'],['bhopPre','Top speed before the flame (bhop only)',10,50,1,'u/s'],['bhop0','Speed with no run-up',8,25,1,'u/s'],['preSpeed','Pre-speed time (run-up or small circles)',0,6,0.25,'s'],['fling','Prop fling speed',60,200,5,'u/s'],['flingSetup','Fling setup time',0.5,6,0.1,'s'],
-    ['flingMin','Only fling legs longer than',10,200,5,'u'],['climb','Climb rate (jump, blast, grapple)',2,20,0.5,'u/s'],['path','Extra path factor (strafe lines, small bumps)',1,1.6,0.05,'×']]],
+  ['Movement', [['bhopPre','Top bhop speed before the flame',15,60,1,'u/s'],['bhop','Top speed with the Spectral Flame (bhop + blast jumps)',15,70,1,'u/s'],['blastBoost','Speed from a blast at the start of a leg (flame)',0,16,1,'u/s'],['reload','On-beat reload time for a full bar',1,8,0.25,'s'],['fling','Prop fling speed',60,200,5,'u/s'],['flingSetup','Fling setup time',0.5,6,0.1,'s'],
+    ['flingMin','Only fling legs longer than',10,200,5,'u'],['path','Extra path factor (strafe lines, small bumps)',1,1.6,0.05,'×']]],
   ['Interactions', [['door','Teleport door use',0,3,0.1,'s'],['pickup','Tooth pickup',0,2,0.1,'s']]],
   ['Challenge and task time', [['tToad','Get the slime grapple (Hidden Toad)',0,30,1,'s'],['tStriker','Kill the Gore Castle striker',0,90,1,'s'],['tBozot','Bozot speed challenge',0,180,5,'s'],
-    ['tBegsplat','Begsplat score challenge',0,300,5,'s'],['tPuzzle','PurifyingMolds frame puzzle',0,120,5,'s']]],
+    ['tBegsplat','Begsplat score challenge',0,300,5,'s'],['tPuzzle','PurifyingMolds frame puzzle',0,120,5,'s'],['tSky','Sky island climb to the Purify Well tooth (manual estimate)',5,120,1,'s']]],
 ];
 function buildSettings(){
   let h = '';
@@ -197,7 +197,7 @@ function buildSettings(){
     if (t.type === 'range'){ S[t.dataset.k] = +t.value; $('o_' + t.dataset.k).textContent = t.value + ' ' + t.dataset.u; }
     else if (t.type === 'checkbox') S[t.id.slice(2)] = t.checked;
     else if (t.type === 'radio') S.start = t.value;
-    try { localStorage.setItem('smroute3d4', JSON.stringify(S)); } catch (e) {}
+    try { localStorage.setItem('smroute3d5', JSON.stringify(S)); } catch (e) {}
     queueSolve();
   });
 }
@@ -212,37 +212,55 @@ function nearestProp(p){
   for (const q of DATA.props) if (zoneOf(q.a) === z) best = Math.min(best, Math.hypot(q.a[0]-p[0], q.a[1]-p[1], q.a[2]-p[2]));
   return best;
 }
-const PATHS = (DATA.paths && DATA.paths.pairs) || {};
-function legPath(A, B){ return PATHS[A.id + '|' + B.id] || null; }
-const PATHED = new Set(); for (const k in PATHS){ const [x, y] = k.split('|'); PATHED.add(x); PATHED.add(y); }
+// paths per ability state, built from the in-game physics scan: '000' no flame, '100' flame, '110' flame + grapple
+const PATHSETS = (DATA.paths && DATA.paths.states) || {}; const FLINGOK = new Set((DATA.paths && DATA.paths.flingok) || []); const REACH = (DATA.paths && DATA.paths.reach) || {};
+let SKEY = '000';
+const setState = (flame, grapple) => { SKEY = flame ? (grapple ? '110' : '100') : '000'; };
+function legPath(A, B){ const ps = PATHSETS[SKEY]; return ps ? ps[A.id + '|' + B.id] || null : null; }
+const PATHEDS = {}; for (const k in PATHSETS){ const st = new Set(); for (const pk in PATHSETS[k]){ const [x, y] = pk.split('|'); st.add(x); st.add(y); } PATHEDS[k] = st; }
+const PATHED = { has: id => (PATHEDS[SKEY] || new Set()).has(id) };
+// bhop speed from the game's air strafing: v(t) = sqrt(v0^2 + 225 t), capped at your top speed
+function tRun(h, v0, vcap){
+  if (h <= 0) return 0; v0 = Math.min(v0, vcap);
+  const tc = Math.max(0, (vcap * vcap - v0 * v0) / 225), xc = (2 / 675) * (Math.pow(v0 * v0 + 225 * tc, 1.5) - v0 * v0 * v0);
+  if (h <= xc) return (Math.pow(h * 337.5 + v0 * v0 * v0, 2 / 3) - v0 * v0) / 225;
+  return tc + (h - xc) / vcap;
+}
 // short hops at run-up speed; longer legs pay the pre-speed time once, then run at top speed
-let TOP = 38;   // top speed for the state being routed (set per matrix)
-const bhopTime = d => Math.min(d / S.bhop0, S.preSpeed + d / TOP);
+let TOP = 34, FLAME = false;
+const bhopTime = d => tRun(d, FLAME ? 8 + S.blastBoost : 8, TOP);
 function move(A, B, canFling){
   const a = A.p, b = B.p, P = legPath(A, B), dy = b[1] - a[1];
-  if (!P && PATHED.has(A.id) && PATHED.has(B.id) && !(b[1] < a[1] - 2 && Math.hypot(b[0]-a[0], b[2]-a[2]) <= 25)) return {t: Infinity, how: 'sealed'};   // no way through on foot (sealed room, reached by teleport)
-  const dropOK = !P && b[1] < a[1] - 2 && Math.hypot(b[0]-a[0], b[2]-a[2]) <= 25;   // with no computed path you can still just drop straight down
-  if (!P && !dropOK && Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]) > 20) return {t: Infinity, how: 'sealed'};   // a point we couldn't path to: only a short step is trusted   // a door we couldn't path to: only a short step is trusted (small sealed rooms excepted)
-  if (P && !canFling && P[5] > (TOP === S.bhop ? 20 : 14.5)) return {t: Infinity, how: 'sealed'};   // straight-up climbs: ~14 u with jump + Gore Blast, ~20 u with flame blast/wall jumps, any height with the grapple
-  // ground route: real path through the level when we have one, otherwise straight line with a detour allowance
-  const h = P ? P[0] * S.path : dist2(a, b) * S.path * 1.2, up = P ? P[1] : Math.max(0, dy), dn = P ? P[2] : Math.max(0, -dy);
-  // a leg with a jump longer than a standing jump needs the pre-speed run-up before it
-  const th = P && P[4] > 0 ? S.preSpeed + h / TOP : bhopTime(h), tfall = fall(dn);
-  let t = Math.max(th, tfall) + up / S.climb, how = tfall > th && dn > 6 ? 'fall' : 'bhop';
-  // a prop fling flies over obstacles, so it uses the straight line
+  // the sky tooth: the climb up the floating platforms (meter pickups in the gap) isn't something the model derives; timed by a slider
+  if (!P && B.id === 't:AdvancedWallPurifyWell' && A.zone === 'sky') return FLAME ? {t: S.tSky, how: 'climb'} : {t: Infinity, how: 'sealed'};
+  // a tooth floating above the floor: ~5.6 u is reachable with a jump; more needs a blast (flame) or a fling
+  const ru = REACH[B.id] || 0, needLift = B.kind === 'tooth' && ru > 5.6 && !FLAME;
+  // on foot: the computed path; with none, only a short step or a straight drop is trusted
+  const drop = !P && b[1] < a[1] - 2 && Math.hypot(b[0] - a[0], b[2] - a[2]) <= 25, step = !P && Math.hypot(b[0] - a[0], dy, b[2] - a[2]) <= 20 && !(PATHED.has(A.id) && PATHED.has(B.id));
+  let t = Infinity, how = 'sealed';
+  if ((P || drop || step) && !needLift){
+    const h = P ? P[0] * S.path : dist2(a, b) * S.path * 1.2, dn = P ? P[2] : Math.max(0, -dy);
+    const vreq = P ? P[4] : 0, nRocket = P ? P[5] : 0, nGrap = P ? P[6] : 0, wall = P ? (P[7] || 0) : 0, ride = P ? (P[8] || 0) : 0;
+    const v0 = FLAME ? 8 + S.blastBoost : 8, tg = tRun(h, v0, TOP);
+    // a jump that needs speed: time to build it up (if the run so far didn't already)
+    const pre = vreq > 12 ? Math.max(0, (vreq * vreq - v0 * v0) / 225 - 0.6 * tg) : 0, tfall = fall(dn);
+    t = Math.max(tg + pre, tfall) + nRocket * 0.4 + nGrap * 1.0 + wall / 5.3 + Math.max(0, Math.ceil(wall / 35) - 1) * S.reload + ride + (ru > 2 ? 0.5 : 0);
+    how = tfall > tg + pre && dn > 6 ? 'fall' : 'bhop';
+  }
+  // a prop fling flies the straight line: allowed where the leg is possible anyway or the flight line is clear in the scan
   const ds = dist2(a, b);
-  if (canFling && ds >= S.flingMin){
+  if (canFling && ds >= S.flingMin && (P || FLINGOK.has(A.id + '|' + B.id))){
     let extra = 0;
     if (!S.carry){ const np = nearestProp(a); extra = isFinite(np) && np < 120 ? bhopTime(np * S.path) : Infinity; }
     let tf = S.flingSetup + extra + ds * 1.05 / S.fling;
-    tf = dy > 0 ? tf + dy / Math.max(S.climb, S.fling * 0.25) : Math.max(tf, fall(-dy));
+    tf = dy > 0 ? tf + dy / (S.fling * 0.25) : Math.max(tf, fall(-dy));
     if (tf < t){ t = tf; how = 'fling'; }
   }
   return {t, how};
 }
 let G = null;
 function floyd(nodes, edges, canFling, portal, flame){
-  TOP = flame ? S.bhop : S.bhopPre;
+  TOP = flame ? S.bhop : S.bhopPre; FLAME = !!flame; setState(flame, canFling);
   const N = nodes.length, D = new Float64Array(N*N).fill(Infinity), NX = new Int32Array(N*N).fill(-1), H = new Array(N*N);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){
     if (i === j){ D[i*N+j] = 0; NX[i*N+j] = j; continue; }
@@ -264,7 +282,7 @@ function buildGraph(){
     targets.push(byKey[t.key].i);
   }
   let grapple = -1;
-  if (!S.haveGrapple){ const g = add({id:'g', name:'Get the slime grapple (Hidden Toad)', p:DATA.toad, kind:'task', task:S.tToad, note:'Talk to the toad twice; prop flinging works from here on', key:'Grapple'}); targets.push(g.i); grapple = g.i; }
+  if (!S.haveGrapple){ const g = add({id:'g', name:'Get the slime grapple (Hidden Toad)', p:DATA.toad, kind:'task', task:S.tToad, note:'Talk to the toad twice; prop flinging works from here on', key:'Grapple'}); targets.push(g.i); grapple = g.i; byKey.Grapple = g; }
   const prec = [];
   if (S.unlocks){
     for (const u of DATA.unlocks){ if (S.haveFlame && (u.key === 'Seed' || u.key === 'Flame')) continue; const n = add({id:'u:' + u.key, name:u.name, p:u.p, kind:'task', task: u.task ? S[u.task] : 1, note:u.note, key:u.key}); targets.push(n.i); byKey[u.key] = n; }
@@ -304,7 +322,7 @@ function walk(r, fn){
 }
 function cost(r){
   let c = 0; const {N, nodes} = G;
-  walk(r, (prev, v, M) => { if (prev >= 0) c += M.D[prev*N+v]; c += (nodes[v].task || 0) + (nodes[v].kind === 'tooth' ? S.pickup : 0); });
+  walk(r, (prev, v, M) => { if (prev >= 0){ const d = M.D[prev*N+v]; c += isFinite(d) ? d : 1e6; } c += (nodes[v].task || 0) + (nodes[v].kind === 'tooth' ? S.pickup : 0); });
   return c;
 }
 function valid(r){ const pos = new Map(r.map((v, i) => [v, i])); for (const [a, b] of G.prec) if (pos.get(a) > pos.get(b)) return false; return true; }
@@ -359,7 +377,7 @@ let qt = 0; function queueSolve(){ clearTimeout(qt); $('subline').textContent = 
 
 // ===================== route list =====================
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return m ? `${m}:${r.toFixed(1).padStart(4, '0')}` : r.toFixed(1) + 's'; };
-const HOW = {bhop:'bhop', fling:'prop fling', fall:'fall'};
+const HOW = {bhop:'bhop', fling:'prop fling', fall:'fall', climb:'platform climb (manual estimate)'};
 function describe(M, pth){
   const parts = [];
   for (let k = 0; k + 1 < pth.length; k++){
@@ -536,7 +554,7 @@ function stepCost(A, B, M){
   const h = M.H[A.i*G.N + B.i] || '';
   if (h.startsWith('door:')) return S.door; if (h.startsWith('warp:')) return S.warp;
   if (h.startsWith('falloff:')) return fall(Math.max(0, A.p[1] - 39938)) + 0.3;
-  TOP = M.flame ? S.bhop : S.bhopPre; return move(A, B, M.fling).t;
+  TOP = M.flame ? S.bhop : S.bhopPre; FLAME = !!M.flame; setState(M.flame, M.fling); return move(A, B, M.fling).t;
 }
 function buildRoute3D(){
   for (const o of [...groups.route.children]){ if (o.geometry !== geoArrow) o.geometry.dispose(); groups.route.remove(o); }
@@ -549,7 +567,7 @@ function buildRoute3D(){
         continue;
       }
       if (h.includes(':')) continue;
-      const pts = stepPts(A, B, h);
+      setState(l.M.flame, l.M.fling); const pts = stepPts(A, B, h);
       const curve = new THREE.CurvePath(); for (let i = 0; i + 1 < pts.length; i++) if (pts[i].distanceToSquared(pts[i+1]) > 1e-6) curve.add(new THREE.LineCurve3(pts[i], pts[i+1]));
       if (!curve.curves.length) continue;
       const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(2, curve.curves.length * (h === 'fling' ? 1 : 2)), 0.55, 6, false),
