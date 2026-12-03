@@ -147,6 +147,7 @@ namespace SpectralMapTools
         void Update()
         {
             if (pc == null) { findTimer -= Time.unscaledDeltaTime; if (findTimer <= 0f) { findTimer = 1f; FindPlayer(); } }
+            try { UpdateEnemyBar(); } catch { }
             if (statusTimer > 0f) statusTimer -= Time.unscaledDeltaTime;
 
             if (rebinding != null) { HandleRebind(); }
@@ -967,6 +968,7 @@ namespace SpectralMapTools
 
             if ((p.showLabels && p.showTriggers) || (p.showTeeth && p.showTeethLabels)) DrawLabels();
             if (p.showHud) DrawHud();
+            if (p.showEnemyBar) DrawEnemyBar();
             DrawToast();
             if (p.showMenu) DrawMenu();
         }
@@ -1016,6 +1018,31 @@ namespace SpectralMapTools
         }
 
         // ---------- HUD ----------
+        void DrawEnemyBar()
+        {
+            HP h = null; bool recent = p.barTarget != null && Time.time - p.barLastHitTime < 6f;
+            if (recent) h = p.barTarget; else if (p.aimTarget != null) h = p.aimTarget;
+            if (h == null) return;
+            bool dead = Plugin.Dead(h) || Plugin.CurHP(h) <= 0f;
+            float max = Mathf.Max(1f, Plugin.MaxHP(h)), cur = Mathf.Max(0f, Plugin.CurHP(h)), trail = h == p.barTarget ? Mathf.Max(cur, p.barShownHP) : cur;
+            float W = 640 * S, H = 26 * S, x = (Screen.width - W) / 2, y = 34 * S;
+            Box(new Rect(x - 14 * S, y - 30 * S, W + 28 * S, H + 66 * S), new Color(0.05f, 0.06f, 0.09f, 0.82f), round16);
+            Text(new Rect(x, y - 26 * S, W * 0.6f, 24 * S), Plugin.EnemyName(h).ToUpperInvariant(), sTitle, Txt);
+            string nums = dead ? "DEAD" : (Mathf.CeilToInt(cur) + " / " + Mathf.RoundToInt(max));
+            var nsz = Size(nums, sTitle); Text(new Rect(x + W - nsz.x, y - 26 * S, nsz.x + 4 * S, 24 * S), nums, sTitle, Txt);
+            Box(new Rect(x, y, W, H), new Color(1f, 1f, 1f, 0.08f), round6);
+            Box(new Rect(x, y, W * Mathf.Clamp01(trail / max), H), new Color(1f, 0.92f, 0.75f, 0.85f), round6);
+            Box(new Rect(x, y, W * Mathf.Clamp01(cur / max), H), Hex(0xE5484D), round6);
+            if (h == p.barTarget)
+            {
+                string info = "Last hit  -" + p.lastHitAmount.ToString("0.#") + (p.lastHitKind != "" ? "  (" + p.lastHitKind + ")" : "") + "     Hits " + p.hitCount;
+                if (p.killTime >= 0f) info += "     Killed in " + p.killTime.ToString("0.00") + " s";
+                else if (p.firstHitTime >= 0f && !dead) info += "     " + (Time.time - p.firstHitTime).ToString("0.00") + " s";
+                Text(new Rect(x, y + H + 6 * S, W, 22 * S), info, sSub, Sub);
+            }
+            else Text(new Rect(x, y + H + 6 * S, W, 22 * S), "Your blast: " + (50f * Plugin.PlayerDamageMult()).ToString("0.#") + " direct, x2 airshot", sSub, Sub);
+        }
+
         void DrawHud()
         {
             float x = 18 * S, y = 18 * S, W = 400 * S, pad = 16 * S, rowH = 24 * S;
@@ -1490,6 +1517,7 @@ namespace SpectralMapTools
             p.showSpeedo = Switch(p.showSpeedo, "Speed under crosshair");
             p.showGraph = Switch(p.showGraph, "Speed history graph");
             p.showInput = Switch(p.showInput, "Input display");
+            p.showEnemyBar = Switch(p.showEnemyBar, "Enemy health bar (top of screen)");
             Section("SIZE");
             float us = Slider(p.uiScale, 0.5f, 2.5f, "UI scale", "0.00"); if (Mathf.Abs(us - p.uiScale) > 0.005f) p.ApplyUiScale(us);
             Section("STATS");
@@ -1585,6 +1613,7 @@ namespace SpectralMapTools
             P(h, typeof(PlayerControlRigid), "ResetCheck", "ResetCheckPrefix", null);
             P(h, typeof(MagicManagement), "Drain", "DrainPrefix", null);
             P(h, typeof(HP), "Damage", "DamagePrefix", null);
+            try { EnemyBarHooks.Apply(h); } catch (Exception e) { Log("Enemy bar hook failed: " + e.Message); }
             P(h, typeof(CheckpointManager), "SaveCurrentCheckpoint", "SaveCpPrefix", "SaveCpPostfix");
             foreach (var t in new[] { typeof(AudioManager), typeof(CursorManager), typeof(CheckpointManager), typeof(EventManager), typeof(DeathManager), typeof(FeedManager) })
                 P(h, t, "Awake", null, "Spawn");
