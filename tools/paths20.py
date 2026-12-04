@@ -11,6 +11,7 @@ exec(open('/home/claude/tools/paths17.py').read().split('# ---- triangles ----')
 ROCKET_VY = float(os.environ.get('ROCKET_VY', '17'))      # jump then blast at your feet: 8 + ~9-10 from the blast (game: 16 * (1 - d/4), d ~1.5)
 # Fungal Shrines (checkpoints): Q respawns you at the last one you saved at
 nodes += [('cp:%d' % i, c['a']) for i, c in enumerate(DATA['checkpoints'])]
+nodes += [('i:' + it['key'], it['p']) for it in DATA.get('items', [])]
 # exact collision triangles: meshes + primitive colliders (not the approximate boxes, kill zones or decor)
 def _load_tris():
     b = open('/home/claude/map/level_col.bin', 'rb').read(); o = 0; out = []

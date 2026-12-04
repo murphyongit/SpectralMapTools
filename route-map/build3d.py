@@ -45,6 +45,7 @@ nodes = [('start', D['start'])] + [('t:' + t['key'], t['p']) for t in D['teeth']
 for i, w in enumerate(D['warps']):
     if w['active'] or w['name'] == 'PurifyingWellPortal': nodes += [(f'wa:{i}', w['a']), (f'wb:{i}', w['b'])]
 nodes += [('back', [24.1, -34.0, -267.0])] + [('cp:%d' % i, c['a']) for i, c in enumerate(D['checkpoints'])]
+nodes += [('i:' + it['key'], it['p']) for it in D.get('items', [])]
 CPS = np.array([c['a'] for c in D['checkpoints']], float)
 def last_shrine(P):
     # the last Fungal Shrine the path walks past (within 6 u across, 4 u up/down): you can save there on the way
@@ -82,3 +83,10 @@ t = open('template3d.html').read()
 assert '/*DATA*/null' in t
 open('pub/index.html', 'w').write(t.replace('/*DATA*/null', json.dumps(D, separators=(',', ':'))))
 print('built', os.path.getsize('pub/index.html') // 1024, 'KB', 'paths' in D)
+# a second page that follows a recorded run's exact order (run.json: order of stops + the run's split times)
+if os.path.exists('run.json'):
+    R = json.load(open('run.json')); D['run'] = R
+    rt = t.replace('<title>Spectral Map tooth route</title>', '<title>' + R['title'] + '</title>').replace('<h1>Tooth route planner</h1>', '<h1>' + R['title'] + '</h1>')
+    os.makedirs('pubrun', exist_ok=True)
+    open('pubrun/index.html', 'w').write(rt.replace('/*DATA*/null', json.dumps(D, separators=(',', ':'))))
+    print('built run page', os.path.getsize('pubrun/index.html') // 1024, 'KB')

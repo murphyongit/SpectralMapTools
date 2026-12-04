@@ -20,43 +20,43 @@ namespace SpectralMapTools
         static string SplitsPath { get { return Path.Combine(Bootstrap.Dir, "splits.txt"); } }
         static string PbPath { get { return Path.Combine(Bootstrap.Dir, "pb.txt"); } }
 
-        // the route from the route map (7:26 version): 22 teeth (Plasticine Membrane counts as Advanced Shroom Wall) and the 8 items
+        // the route from Murphy's 19:47.7 run (4 Dec 2026): 22 teeth and the 8 items
         const string DefaultSplits =
-@"# Spectral Map Tools splits, in the order of the route map. One split per line.
+@"# Spectral Map Tools splits, in the order of Murphy's run (19:47.7, 4 Dec 2026). One split per line.
 # Reorder, remove or add lines in Notepad, save, then press 'Reload splits' in the Speedrun tab.
 #   tooth:<game tooth ID> = <name shown>
 #   item:<item ID> = <name shown>      (items: seed spectralflame slimehook sponge lichen moldmidi bezoar homunculus)
-# Note: the Plasticine Membrane pickup uses the tooth ID AdvancedShroomWall.
+# Note: Advanced Shroom Wall and the Plasticine Membrane pickup share the tooth ID AdvancedShroomWall.
 item:seed = World Seed
-tooth:CartographerFinger = Cartographer Finger
 item:spectralflame = Spectral Flame
 tooth:begsplat = Begsplat's Tooth
+item:bezoar = Polluted Bezoar
 item:slimehook = Slime Hook
-tooth:AdvancedWallPurifyWell = Advanced Wall (Purify Well)
-item:sponge = Fungal Sponge
-tooth:ShroomWallVillage = Shroom Wall Village
-tooth:UnderTheCartographer'sHouse = Under the Cartographer's House
-tooth:InsideTheMushroom = Inside the Mushroom
-item:homunculus = Tortured Homunculus
-item:lichen = Lichen Branch
-tooth:ChallengeTube = Challenge Tube
-tooth:AdvancedShroomWall = Plasticine Membrane
-tooth:GlowingSpore = Glowing Spore
-tooth:secretsporouscave = Secret Sporous Cave
-tooth:BehindTheStrafePipe = Behind the Strafe Pipe
+tooth:OnMyFace = On My Face
+tooth:HiddenPathSlimeShroom = Hidden Path Slime Shroom
+tooth:AdvancedShroomWall = Advanced Shroom Wall
+tooth:SlimeHop = Slime Hop
+tooth:SpinningShrooms = Spinning Shrooms
 tooth:shrinksteptomold = Shrink Step to the Mold
 tooth:ShroomHouse = Shroom House
-tooth:OnMyFace = On My Face
-tooth:SpinningShrooms = Spinning Shrooms
-tooth:GoreCastleStriker = Gore Castle Striker
-item:bezoar = Polluted Bezoar
-tooth:BluelightTemple = Bluelight Temple
-tooth:RomoTooth = Romo's Tooth
 tooth:spinningspirals = Spinning Spirals
-tooth:SlimeHop = Slime Hop
 tooth:Bozot's Tooth = Bozot's Tooth
 item:moldmidi = Mold Midi
-tooth:HiddenPathSlimeShroom = Hidden Path Slime Shroom
+tooth:GoreCastleStriker = Gore Castle Striker
+tooth:BluelightTemple = Bluelight Temple
+tooth:CartographerFinger = Cartographer Finger
+tooth:UnderTheCartographer'sHouse = Under the Cartographer's House
+tooth:ShroomWallVillage = Shroom Wall Village
+tooth:InsideTheMushroom = Inside the Mushroom
+tooth:RomoTooth = Romo's Tooth
+tooth:ChallengeTube = Challenge Tube
+tooth:secretsporouscave = Secret Sporous Cave
+tooth:GlowingSpore = Glowing Spore
+tooth:BehindTheStrafePipe = Behind the Strafe Pipe
+item:homunculus = Tortured Homunculus
+item:lichen = Lichen Branch
+tooth:AdvancedWallPurifyWell = Advanced Wall (Purify Well)
+item:sponge = Fungal Sponge
 ";
 
         public void LoadSplits()

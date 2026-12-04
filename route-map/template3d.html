@@ -215,6 +215,7 @@ function nearestProp(p){
   return best;
 }
 // paths per ability state, built from the in-game physics scan: '000' no flame, '100' flame, '110' flame + grapple
+const RUN = DATA.run || null;
 const PATHSETS = (DATA.paths && DATA.paths.states) || {}; const PASSES = (DATA.paths && DATA.paths.passes) || {};
 const MANUAL = (DATA.paths && DATA.paths.manual) || {}; const MANUAL_T = {'t:AdvancedShroomWall': 'tCap', 't:HiddenPathSlimeShroom': 'tHidden'};
 const CHATS = {Seed: 2, Flame: 1, TalkRomo: 1, VisitHut: 1};   // conversations you have to mash through
@@ -301,6 +302,11 @@ function buildGraph(){
   if (S.unlocks){
     for (const u of DATA.unlocks){ if (S.haveFlame && (u.key === 'Seed' || u.key === 'Flame')) continue; const n = add({id:'u:' + u.key, name:u.name, p:u.p, kind:'task', task: CHATS[u.key] ? CHATS[u.key] * S.chat : u.task ? S[u.task] : 1, note:u.note, key:u.key}); targets.push(n.i); byKey[u.key] = n; }
     for (const [a, b] of DATA.prec) if (byKey[a] && byKey[b]) prec.push([byKey[a].i, byKey[b].i]);
+  }
+  // item spots (the 5 items that aren't unlock steps); route stops only when following a recorded run
+  for (const it of (DATA.items || [])){
+    const npc = it.key === 'Homunculus' || it.key === 'Lichen';
+    byKey['i:' + it.key] = add({id:'i:' + it.key, name:it.name, p:it.p, kind:'task', task: npc ? S.chat : S.pickup + 0.5, key:'i:' + it.key});
   }
   const shrineNode = [];
   DATA.checkpoints.forEach((c, ci) => { shrineNode[ci] = add({id:'cp:' + ci, name:'Fungal Shrine ' + (ci + 1), p:c.a, kind:'shrine', cp:ci}).i; });
@@ -389,8 +395,21 @@ function perturb(r){
 let seed = 1; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 Math.random = rnd;
 let solved = null, legs = [];
+// follow a recorded run: its stops in its order, plus the unlock steps its splits don't record, each put where it costs least
+function runRoute(){
+  const byId = new Map(G.nodes.map(n => [n.id, n.i]));
+  let r = RUN.order.map(id => byId.get(id)).filter(v => v !== undefined);
+  for (const id of ['u:TalkRomo', 'u:VisitHut', 'u:MoldSwitch', 'u:Puzzle']){
+    const v = byId.get(id); if (v === undefined || r.includes(v)) continue;
+    let best = null, bc = Infinity;
+    for (let k = 1; k <= r.length; k++){ const c2 = r.slice(0, k).concat([v], r.slice(k)); if (!valid(c2)) continue; const c = cost(c2); if (c < bc){ bc = c; best = c2; } }
+    if (best) r = best;
+  }
+  return r;
+}
 function solve(){
   seed = 12345; buildGraph();
+  if (RUN){ const r = runRoute(); solved = {r, total: cost(r)}; renderRoute(); buildRoute3D(); buildMarkers(); return; }
   let best = improve(greedy()), bc = cost(best);
   for (let k = 0; k < 120; k++){ const r = k % 4 === 0 ? improve(greedy()) : improve(perturb(best)); const c = cost(r); if (c < bc){ bc = c; best = r; } }
   solved = {r: best, total: bc};
@@ -412,7 +431,7 @@ function describe(M, pth){
 let propsUsed = new Set(), propFor = {}, propShort = 0;
 function renderRoute(){
   const {r, total} = solved, nodes = G.nodes;
-  legs = []; propsUsed = new Set(); propFor = {}; propShort = 0; let h = '', tooth = 0, run = 0;
+  legs = []; propsUsed = new Set(); propFor = {}; propShort = 0; let h = '', tooth = 0, run = 0; let runPrevSplit = 0, runPrevModel = 0;
   if (S.start === 'spawn') h += `<li data-i="${G.start}"><span class="num start">S</span><span class="nmx">Spawn</span><span class="t">0.0s</span><span class="how">by the Cartographer's house</span></li>`;
   for (const n of nodes) n.order = null;
   walk(r, (prev, v, M, from, death, leg) => {
@@ -430,9 +449,16 @@ function renderRoute(){
     const isTooth = n.kind === 'tooth'; if (isTooth) tooth++;
     n.order = isTooth ? tooth : '★';
     const how = (prev < 0 ? 'start here' : (death ? `press Q → respawn at ${nodes[from].name} → ` : '') + describe(M, pth) + ` · ${fmt(leg)}` + propNote) + (n.task ? ` · task ${fmt(n.task)}` : '') + (n.note ? ` · ${n.note}` : '');
-    h += `<li data-i="${v}"><span class="num ${isTooth ? '' : 'task'}">${n.order}</span><span class="nmx">${esc(n.name)}</span><span class="t">${fmt(run)}</span><span class="how">${esc(how)}</span></li>`;
+    let runInfo = '';
+    if (RUN && RUN.splits[n.id] !== undefined){
+      const a = RUN.splits[n.id], d = a - run, segYou = a - runPrevSplit, segModel = run - runPrevModel, sd = segYou - segModel;
+      runInfo = ` · <b>your run ${fmt(a)}</b> <span style="color:${d > 0 ? '#e5534b' : '#46d18a'}">(${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} vs model)</span> · this segment: you ${fmt(segYou)}, model ${fmt(segModel)} <span style="color:${sd > 0 ? '#e5534b' : '#46d18a'}">(${sd > 0 ? '+' : '−'}${fmt(Math.abs(sd))})</span>` + (RUN.notes && RUN.notes[n.id] ? ' · ' + esc(RUN.notes[n.id]) : '');
+      runPrevSplit = a; runPrevModel = run; }
+    else if (RUN && n.kind === 'task' && !n.id.startsWith('i:') && !['u:Seed', 'u:Flame', 'g'].includes(n.id)) runInfo = ' · <i>no split for this step; placed where it costs least</i>';
+    h += `<li data-i="${v}"><span class="num ${isTooth ? '' : 'task'}">${n.order}</span><span class="nmx">${esc(n.name)}</span><span class="t">${fmt(run)}</span><span class="how">${esc(how)}${runInfo}</span></li>`;
   });
   $('route').innerHTML = h; $('total').textContent = fmt(total);
+  if (RUN) $('total').textContent = fmt(total) + ' model · ' + fmt(RUN.total) + ' your run';
   const deaths = legs.filter(l => l.death).length;
   const flings = legs.filter(l => describe(l.M, l.pth).includes('fling')).length;
   $('subline').textContent = `${tooth} teeth · estimated · ${flings} prop-fling legs · ${deaths} Q-respawns (${S.carry ? 'props kept' : propsUsed.size + ' props used' + (propShort ? `, ${propShort} without a spare prop` : '')}) · ${S.haveGrapple ? 'slime grapple from the start' : 'flinging unlocks at the Hidden Toad'} · ${S.haveFlame ? 'flame from the start' : 'blast jumps unlock with the Spectral Flame'}`;

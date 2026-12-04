@@ -13,6 +13,7 @@ for i, w in enumerate(D['warps']):
     if not w['active'] and w['name'] != 'PurifyingWellPortal': continue
     nodes += [(f'wa:{i}', w['a']), (f'wb:{i}', w['b'])]
 nodes += [('back', [24.1, -34.0, -267.0])] + [('cp:%d' % i, c['a']) for i, c in enumerate(D['checkpoints'])]
+nodes += [('i:' + it['key'], it['p']) for it in D.get('items', [])]
 STAND = {}
 for f in ('p20_110.json', 'p20_100.json', 'p20_000.json'):
     PJ = json.load(open('/home/claude/map/' + f))['pairs']
