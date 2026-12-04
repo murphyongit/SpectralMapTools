@@ -1,0 +1,41 @@
+# Publishes a GitHub release automatically whenever dist/VERSION changes on main.
+# The release gets SpectralMapTools.zip (everything in dist/package plus the install readme),
+# and the link .../releases/latest/download/SpectralMapTools.zip always points at the newest one.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ['dist/VERSION', 'dist/package/**', 'dist/README.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build the zip
+        run: |
+          VERSION=$(tr -d ' \r\n' < dist/VERSION)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p out
+          cp dist/README.txt dist/package/README.txt
+          (cd dist/package && zip -r -X ../../out/SpectralMapTools.zip . -x '*.gitkeep')
+          # release notes: the commit messages since the previous release tag
+          PREV=$(git tag --sort=-creatordate | head -n 1 || true)
+          {
+            echo "Download **SpectralMapTools.zip** below and follow README.txt inside it (unzip into the game folder)."
+            echo
+            echo "### Changes"
+            if [ -n "$PREV" ]; then git log --no-merges --pretty='- %s' "$PREV"..HEAD; else git log --no-merges -n 15 --pretty='- %s'; fi
+          } > out/notes.md
+      - name: Publish release v${{ env.VERSION }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Spectral Map Tools v${{ env.VERSION }}
+          body_path: out/notes.md
+          files: out/SpectralMapTools.zip
+          make_latest: true

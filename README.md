@@ -1,5 +1,7 @@
 # Spectral Map Tools
 
+**Download the latest version:** [SpectralMapTools.zip](https://github.com/murphyongit/SpectralMapTools/releases/latest/download/SpectralMapTools.zip). Unzip it into the game folder (Steam → right-click Spectral Map Demo → Manage → Browse local files). Updates are published automatically.
+
 Practice / debug mod for the **Spectral Map** demo (Unity 6000.3, Mono).
 
 ## Features
