@@ -69,6 +69,6 @@ namespace SpectralMapTools
             h.Patch(AccessTools.Method(typeof(Enemy), "Start"), prefix: new HarmonyMethod(typeof(WatchdogHooks), "StartPre"));
         }
         // runs before the game deletes an enemy that your save marks dead, so we can keep a copy
-        static void StartPre(Enemy __instance) { try { Plugin.CaptureWatchdog(__instance); } catch (Exception e) { Bootstrap.Log("Watchdog capture: " + e.Message); } }
+        static void StartPre(Enemy __instance) { try { if (Plugin.I != null && Plugin.I.speedrunMode) return; Plugin.CaptureWatchdog(__instance); } catch (Exception e) { Bootstrap.Log("Watchdog capture: " + e.Message); } }
     }
 }

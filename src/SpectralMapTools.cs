@@ -153,10 +153,11 @@ namespace SpectralMapTools
             try { UpdateEnemyBar(); } catch { }
             try { UpdateScoreTotal(); } catch { }
             try { UpdateSpeedrun(); } catch { }
-            try { UpdateRangeCheck(); } catch { }
+            if (!speedrunMode) try { UpdateRangeCheck(); } catch { }
             if (statusTimer > 0f) statusTimer -= Time.unscaledDeltaTime;
 
-            if (rebinding != null) { HandleRebind(); }
+            if (speedrunMode) { if (Pressed(kMenu)) SetMenu(!showMenu); }
+            else if (rebinding != null) { HandleRebind(); }
             else
             {
                 if (Pressed(kMenu)) SetMenu(!showMenu);
@@ -184,7 +185,8 @@ namespace SpectralMapTools
             if (segRunning) segTimer += Time.deltaTime;
             if (pc == null) return;
 
-            if (showMenu && !pc.paused) { pc.paused = true; weSetPaused = true; }
+            if (showMenu && !pc.paused && !speedrunMode) { pc.paused = true; weSetPaused = true; }
+            if (speedrunMode) return;              // nothing else of the tool runs during a speedrun
             if (InfMeter && mm != null) mm.magicPoints = mm.maximumMagic;
             if (Noclip) NoclipMove();
 
@@ -222,6 +224,11 @@ namespace SpectralMapTools
         void LateUpdate()
         {
             var cam = Camera.main;
+            if (speedrunMode)
+            {
+                if (zooming && cam != null) { cam.fieldOfView = zoomBaseFov; zooming = false; }
+                world.Begin(); labels.Clear(); world.End(cam, xray); return;
+            }
             try { ApplyZoom(cam); } catch { }
             world.Begin();
             labels.Clear();
@@ -972,6 +979,7 @@ namespace SpectralMapTools
             S = Screen.height / 1080f * p.uiScale;
             BuildStyles();
             GUI.depth = -1000;
+            if (p.speedrunMode) { DrawSpeedrunScreen(); return; }
 
             if ((p.showLabels && p.showTriggers) || (p.showTeeth && p.showTeethLabels)) DrawLabels();
             if (p.showHud) DrawHud();
@@ -1577,7 +1585,7 @@ namespace SpectralMapTools
         void TabSpeedrun()
         {
             Section("NEW RUN");
-            Hint("Turns the save slot you're playing on into a brand-new save (all progress, teeth, doors, dialogue, journal and checkpoints wiped; your character's look is kept), removes every object you spawned with the mod, then reloads at spawn. The key asks for a second press so you can't do it by accident. A copy of the slot as it was goes to 'save backups/before last new run' each time.");
+            Hint("Starts speedrun mode: turns the save slot you're playing on into a brand-new save (all progress, teeth, doors, dialogue, journal and checkpoints wiped; your character's look is kept), removes every object you spawned with the mod, then reloads at spawn. The key asks for a second press so you can't do it by accident. A copy of the slot as it was goes to 'save backups/before last new run' each time.");
             GUILayout.BeginHorizontal();
             if (Button("Start a new run now", true)) p.StartNewRun();
             GUILayout.EndHorizontal();
@@ -1669,6 +1677,7 @@ namespace SpectralMapTools
     public static class Bootstrap
     {
         public static string Dir = ".";
+        public const string HarmonyId = "murphy.spectralmap.tools";
         static bool spawned;
         static readonly object logLock = new object();
 
@@ -1682,7 +1691,7 @@ namespace SpectralMapTools
         {
             Dir = dir;
             Log("Bootstrap.Init");
-            var h = new Harmony("murphy.spectralmap.tools");
+            var h = new Harmony(HarmonyId);
             P(h, typeof(PlayerControlRigid), "FixedUpdate", "FixedUpdatePrefix", null);
             P(h, typeof(PlayerControlRigid), "ResetCheck", "ResetCheckPrefix", null);
             P(h, typeof(MagicManagement), "Drain", "DrainPrefix", null);
