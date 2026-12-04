@@ -1,0 +1,27 @@
+SPECTRAL MAP DEMO · SPEEDRUN RECORD
+Recorded by Spectral Map Tools 1.7.0 in speedrun mode (all of the tool's features off; only timer, splits and speed shown)
+Run ID: 4F2-A9C   (shown on screen in the timer window during the run)
+Run started: 2026-12-04 10-12-33   state: finished
+Extras shown on screen: input display
+Game: Spectral Map 0.1 · Unity 6000.3.0f1
+Start: brand-new save in save slot 2 (all progress files wiped, spawned objects removed)
+
+VERIFICATION
+  OK game code matches the demo (Assembly-CSharp.dll SHA-256 03e6b68a95c00cc2…
+  OK no other mods loaded
+  OK no cheats used, game speed 1x the whole run
+  => VERIFIED: no modifications active
+
+TIME
+  In-game time (no loading screens, main menu or pause): 18:02.441
+  Real time: 19:30.112
+  Paused: 14 times, 41.203   Loading: 22.110   Main menu: 9.004 (1 quit-outs)   Level reloads (deaths/Q): 6
+  Top speed 47.2 u/s · distance travelled 18234 u · teeth 22/22 · items 8/8
+  Attempt 12 · sum of best 16:40.000
+
+SPLITS (in-game time · segment · personal best at the time · * = best segment ever)
+   1. World Seed                               2.449   +2.449     pb 2.449  *
+   2. Spectral Flame                          21.520   +19.071    pb 21.520
+  30. Fungal Sponge                         18:02.441   +32.000    pb 19:47.697
+
+Path: run_2026-12-04_10-12-33_path.csv (position 10 times a second, plus pauses, loads, quit-outs and splits)

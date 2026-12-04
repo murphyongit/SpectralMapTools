@@ -5,7 +5,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: ['dist/VERSION', 'dist/package/**', 'dist/README.txt']
+    paths: ['dist/VERSION', 'dist/package/**', 'dist/README.txt', 'discord-bot/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,10 +23,11 @@ jobs:
           mkdir -p out
           cp dist/README.txt dist/package/README.txt
           (cd dist/package && zip -r -X ../../out/SpectralMapTools.zip . -x '*.gitkeep')
+          (cd discord-bot && zip -r -X ../out/SpectralMapBot.zip . -x 'sample_record.txt' -x '__pycache__/*' -x 'config.json' -x 'data.json')
           # release notes: the commit messages since the previous release tag
           PREV=$(git tag --sort=-creatordate | head -n 1 || true)
           {
-            echo "Download **SpectralMapTools.zip** below and follow README.txt inside it (unzip into the game folder)."
+            echo "Download **SpectralMapTools.zip** below and follow README.txt inside it (unzip into the game folder). **SpectralMapBot.zip** is the Discord speedrun bot (see SETUP.md inside)."
             echo
             echo "### Changes"
             if [ -n "$PREV" ]; then git log --no-merges --pretty='- %s' "$PREV"..HEAD; else git log --no-merges -n 15 --pretty='- %s'; fi
@@ -37,5 +38,7 @@ jobs:
           tag_name: v${{ env.VERSION }}
           name: Spectral Map Tools v${{ env.VERSION }}
           body_path: out/notes.md
-          files: out/SpectralMapTools.zip
+          files: |
+            out/SpectralMapTools.zip
+            out/SpectralMapBot.zip
           make_latest: true
