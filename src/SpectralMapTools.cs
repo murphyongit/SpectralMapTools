@@ -100,6 +100,7 @@ namespace SpectralMapTools
             kBackfaces = BindKey("Passable-surface scanner", "BackfaceScanner", "");
             kNewRun = BindKey("New run (fresh save, press twice)", "NewRun", "F11");
             InitDiscord();
+            InitGhost();
             kTimerReset = BindKey("Reset timer", "TimerReset", "");
             cfgUiScale = Cfg.Bind("UIScale", "1");
             cfgLineWidth = Cfg.Bind("LineWidth", "2.5");
@@ -1594,6 +1595,17 @@ namespace SpectralMapTools
             Hint("Segment practice has its own tab now: Segments.");
             Section("PB GHOST");
             p.showGhost = Switch(p.showGhost, "Show a ghost of your PB run while the timer runs");
+            bool body = Switch(p.ghostStyle == 0, "Show it as a character (one of the game's NPCs, scaled to your height)");
+            bool trail = Switch(p.ghostTrail, "Faint trail behind it (last 1.5 seconds)");
+            bool lab = Switch(p.ghostLabel, "Label with the distance to it");
+            if ((body ? 0 : 1) != p.ghostStyle || trail != p.ghostTrail || lab != p.ghostLabel) { p.ghostStyle = body ? 0 : 1; p.ghostTrail = trail; p.ghostLabel = lab; p.SaveGhostSettings(); }
+            if (p.ghostStyle == 0)
+            {
+                GUILayout.BeginHorizontal();
+                if (Button("Try another character")) p.NextGhostBody();
+                GUILayout.EndHorizontal();
+                Hint(string.IsNullOrEmpty(p.ghostBodyName) ? "The character is picked from the NPCs in the level the first time the ghost shows." : "Character: " + p.ghostBodyName);
+            }
             Hint(p.HasGhost ? "Ghost loaded from your PB's path. It follows the timer, so in segment practice it's where your PB was at that time." : "No PB path yet: finish a run in speedrun mode.");
             Section("ROUTE IN THE GAME");
             p.showRouteLine = Switch(p.showRouteLine, "Draw the route line and stops (next stop in yellow)");

@@ -183,12 +183,9 @@ namespace SpectralMapTools
             {
                 Vector3 gp; if (GhostAt(igt, out gp))
                 {
-                    Color gc = new Color(1f, 1f, 1f, 0.9f);
-                    world.Circle(gp + Vector3.up * 0.1f, Vector3.right, Vector3.forward, 0.6f, gc, 2f);
-                    world.Circle(gp + Vector3.up * 1f, Vector3.right, Vector3.up, 1f, gc, 2f);
-                    world.Circle(gp + Vector3.up * 1f, Vector3.forward, Vector3.up, 1f, gc, 2f);
-                    var me = pc != null ? pc.transform.position : gp;
-                    labels.Add(new Label { p = gp + Vector3.up * 2.6f, title = "PB ghost", detail = (me - gp).magnitude.ToString("0", PIC) + " u away", c = gc, dist = 0f, inside = false, always = true });
+                    DrawGhost(world, gp);
+                    Color gc = new Color(0.85f, 0.95f, 1f, 0.9f); var me = pc != null ? pc.transform.position : gp;
+                    if (ghostLabel) labels.Add(new Label { p = gp + Vector3.up * 2.6f, title = "PB ghost", detail = (me - gp).magnitude.ToString("0", PIC) + " u away", c = gc, dist = 0f, inside = false, always = true });
                 }
             }
         }
