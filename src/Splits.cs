@@ -139,7 +139,7 @@ item:sponge = Fungal Sponge
         // the run ended: keep it as the PB if it's the fastest finished one
         void OnRunFinished()
         {
-            if (pbTotal < 0 || igt < pbTotal) { SavePb(); KeepPbPractice(); Say("New personal best · " + Fmt(igt)); }
+            if (pbTotal < 0 || igt < pbTotal) { float old = pbTotal; SavePb(); KeepPbPractice(); Say("New personal best · " + Fmt(igt)); PostPbToDiscord(igt, old); }
         }
 
         public int CurrentSplit() { for (int i = 0; i < route.Count; i++) if (route[i].time < 0) return i; return route.Count; }

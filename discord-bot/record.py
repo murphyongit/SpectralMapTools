@@ -44,8 +44,14 @@ def parse_record(text):
     m = re.search(r"Paused: (\d+) times, (\S+)\s+Loading: (\S+)\s+Main menu: (\S+) \((\d+) quit-outs\)\s+Level reloads \(deaths/Q\): (\d+)", text)
     if m:
         r["pauses"], r["paused_time"], r["loading"], r["menu"], r["quits"], r["reloads"] = int(m[1]), m[2], m[3], m[4], int(m[5]), int(m[6])
-    for m in re.finditer(r"^\s+(\d+)\. (.+?)\s{2,}(\S+)\s+\+(\S+)", text, re.M):
-        r["splits"].append({"n": int(m[1]), "name": m[2].strip(), "time": m[3], "segment": m[4]})
+    for m in re.finditer(r"^\s+(\d+)\. (.+?)\s{2,}(\S+)\s+\+(\S+)(.*)$", text, re.M):
+        r["splits"].append({"n": int(m[1]), "name": m[2].strip(), "time": m[3], "segment": m[4], "gold": m[5].rstrip().endswith("*")})
+    m = re.search(r"Top speed ([\d.]+) u/s · distance travelled (\d+) u", text)
+    if m:
+        r["top_speed"], r["distance"] = float(m[1]), int(m[2])
+    m = re.search(r"Attempt (\d+)(?: · sum of best (\S+))?", text)
+    if m:
+        r["attempt"], r["sob"] = int(m[1]), (parse_time(m[2]) if m[2] else None)
     verify = [l.strip() for l in text.split("VERIFICATION", 1)[-1].split("TIME", 1)[0].splitlines() if l.strip()]
     r["verify_lines"] = verify
     bad = [l[3:] for l in verify if l.startswith("!!")]

@@ -1,46 +1,67 @@
-"""The text the bot posts during /setup. Edit freely: it's plain text (Discord markdown)."""
-
-WELCOME = """# Spectral Map Speedrunning
-Welcome! This is the speedrunning community for the **Spectral Map** demo.
-
-**Start here**
-• Read <#RULES> and <#HOW_TO_SUBMIT>
-• Get the timer/practice tool: https://github.com/murphyongit/SpectralMapTools/releases/latest
-• Interactive route map: https://claude.ai/artifact/GvZGck9hi8nSBbiLfKHJrK
-• Leaderboards live in <#LEADERBOARD>, verified runs in <#VERIFIED>
-"""
+"""The text the bot posts during /setup. Edit freely: it's plain text (Discord markdown). Run /setup again to update the posts."""
 
 RULES = """# Rules
 **Community**
 1. Be respectful. No harassment, slurs or personal attacks.
-2. Keep channels on topic; clips go in the clips channel.
+2. Keep channels on topic: clips in <#CLIPS>, tool problems in <#TOOL_HELP>.
 3. No cheating, ever. Submitting a modified run means a ban from the boards.
 
-**Runs**
-1. Runs are timed in **in-game time** from Spectral Map Tools' speedrun mode (F11 twice). The timer starts on your first movement and stops automatically when the run is complete. Loading screens, the main menu and the pause menu are not counted.
-2. Start every run with **F11 twice**. That gives a fresh save, turns every cheat and overlay off, and writes the run record.
-3. Allowed on screen: the speedrun timer/splits window and the speed readout. Input display and the Begsplat combo total are allowed and are listed in your run record. Nothing else.
-4. Pausing (including pausing during prop flings) and quitting to the main menu are allowed.
-5. No other mods, no edited game files, no external tools that change the game. Your run record checks the game files and loaded mods.
-6. Every run needs **video** (YouTube, Twitch highlight, or a direct video link) showing the whole run with the game audio, and the **run ID** from the timer window must be visible at the start.
+**Category: All Teeth + Items**
+Collect all **22 teeth** and all **8 items** (seed, spectral flame, slime hook, sponge, lichen, mold midi, bezoar, homunculus). The timer stops by itself when the last one is collected.
+
+**Timing and runs**
+1. Runs are timed in **in-game time** from Spectral Map Tools' speedrun mode. Loading screens, the main menu and the pause menu don't count.
+2. Start every run with **F11 twice**. That makes a fresh save, turns every cheat and overlay off, and starts the run record. The timer starts when you first move.
+3. Allowed on screen: the speedrun timer/splits window and the speed readout. The input display and the Begsplat combo total are allowed too (they're listed in your record). Nothing else.
+4. Pausing (also during prop flings), pressing Q and quitting to the main menu are all allowed.
+5. No other mods, no edited game files, no outside tools that change the game. The run record checks the game files and loaded mods.
+6. Every run needs **video** of the whole run with game audio. The **run ID** in the timer window must be readable in the video.
 """
 
 HOW_TO_SUBMIT = """# How to submit a run
-1. Do the run in speedrun mode (press **F11 twice** in game; the timer window says SPEEDRUN and shows a run ID).
-2. When it finishes, open your game folder → `SpectralMapTools` → `runs`. Your run is the newest `run_<date>.txt` file.
-3. Upload the video (YouTube, Twitch highlight, etc.).
-4. In <#SUBMIT>, type `/submit`, choose the category, paste the video link and attach the `run_<date>.txt` file.
-5. The bot checks the record right away (finished, verified, game files untouched, no other mods, no cheats). If something's wrong it tells you what.
-6. A Run Verifier watches the video and approves it. You'll get a DM, the run appears in <#VERIFIED>, and the leaderboard updates.
+1. Do the run in speedrun mode (**F11 twice**; the timer window says SPEEDRUN and shows a run ID).
+2. Upload the video (YouTube, Twitch highlight, etc.).
+3. **Easiest:** if your mod is linked (type `/link` once), your PB pops up in <#PBS> with a **Submit for the leaderboard** button. Press it and paste the video link.
+4. **Or by hand:** in <#SUBMIT> type `/submit`, pick the category, paste the video link and attach the newest `run_<date>.txt` from the game folder's `SpectralMapTools\\runs` folder.
+5. The bot checks the record straight away and tells you if anything's wrong. A Run Verifier then watches the video. Once approved the run is posted in <#SUBMIT>, the <#LEADERBOARD> updates, and you get a DM.
 
-**Commands:** `/submit`, `/leaderboard`, `/pb`, `/run`
+**Commands:** `/submit` · `/link` · `/leaderboard` · `/pb` · `/run`
+"""
+
+PBS_INTRO = """# Personal bests
+Every new PB from speedrun mode gets posted here automatically, with the time and stats.
+**To join in:** type `/link` anywhere, copy the key it shows you, then in the game press **F1** → **Speedrun** tab → **Paste link key**. That's it.
+PBs here aren't on the leaderboard until they're verified: press the button under your PB to submit it with a video.
+"""
+
+RESOURCES = """# Resources
+**Spectral Map Tools** (timer, splits, speedrun mode, practice tools)
+Download: https://github.com/murphyongit/SpectralMapTools/releases/latest → **SpectralMapTools.zip**
+Install: right-click the zip → **Extract All**, then copy everything inside into the game folder (Steam → right-click Spectral Map Demo → Manage → Browse local files), next to the game's .exe. Start the game and press **F1** for the menu.
+Ask in <#TOOL_HELP> if anything goes wrong.
+
+**Interactive route map** (every tooth, item, warp and the route in 3D)
+https://claude.ai/artifact/GvZGck9hi8nSBbiLfKHJrK
+
+**Practising segments**
+In the game: **F1** → **Segments** tab. After one run in speedrun mode you get a practice point at every split, every Fungal Shrine and right before every hard part (prop flings, the sky climb). Load one and play from there with your exact progress.
+"""
+
+RESOURCES_FILES = """
+**Files below**
+• **Segment pack** zips: unzip, then put the folders inside into `SpectralMapTools\\practice\\pack` in the game folder (F1 → Segments → Open pack folder). They show up under **Shared pack**.
+• **Save files** (SaveSlot folders): back up your own saves first, then put the folder in your save folder (Windows key + R, type `%USERPROFILE%\\AppData\\LocalLow`, Enter, then open the game's folder).
+"""
+
+RESOURCES_NO_FILES = """
+**Save files and segment packs** will be posted here.
 """
 
 VERIFIER_GUIDE = """# For Run Verifiers
 Each submission arrives here with the bot's automatic checks. Before approving:
-1. Watch the video. Check that the **run ID** in the timer window matches the one in the submission, and that the in-game time at the end matches.
-2. Check that only allowed things are on screen (timer/splits, speed, and the extras listed in the submission).
-3. Check for anything the record can't see: a second program, edited video, splices.
-The record file is plain text and could be edited, so the video always decides.
+1. Watch the video. The **run ID** in the timer window must match the submission, and the in-game time at the end must match.
+2. Only allowed things on screen (timer/splits, speed, and the extras listed in the submission).
+3. Look for anything the record can't see: a second program, an edited video, splices.
+The record is a text file and could be edited by hand, so the video always decides.
 Press **Approve** or **Reject** (rejecting asks for a reason, which is sent to the runner).
 """

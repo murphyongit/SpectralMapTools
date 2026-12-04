@@ -126,13 +126,14 @@ namespace SpectralMapTools
         public void ResetTimer() { igt = rta = 0f; timerRunning = timerFinished = false; timerArmed = false; splits.Clear(); lastTeeth = -1; lastItems = -1; ResetRouteSplits(); }
         public void StartTimer() { timerRunning = true; timerArmed = false; timerFinished = false; if (liveSplitOn) LsOnStart(); }
 
-        void Say(string s) { speedrunMsg = s; speedrunMsgUntil = Time.unscaledTime + 4f; }
+        public void Say(string s) { speedrunMsg = s; speedrunMsgUntil = Time.unscaledTime + 4f; }
 
         bool splitsLoaded;
         void UpdateSpeedrun()
         {
             ResolveSpeedrun();
             UpdatePendingSnapshot();
+            UpdateSegmentCapture();
             if (!splitsLoaded) { splitsLoaded = true; LoadSplits(); }
             if (Pressed(kNewRun) && !showMenu) NewRunPressed();
             if (!speedrunMode && Pressed(kTimerReset) && !showMenu) { ResetTimer(); timerArmed = timerStartOnMove; Say(timerStartOnMove ? "Timer reset · starts when you move" : "Timer reset"); }

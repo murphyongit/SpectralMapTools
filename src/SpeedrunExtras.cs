@@ -104,7 +104,7 @@ namespace SpectralMapTools
             if (liveSplitOn) LsOnSplit();
             try { OnSplitSnapshot(i); } catch (Exception e) { Bootstrap.Log("snapshot: " + e.Message); }
         }
-        void OnAttemptStarted() { attempts++; SaveStats(); }
+        void OnAttemptStarted() { attempts++; SaveStats(); ClearLatestSegments(); }
 
         // ---------- run ID ----------
         public string runId = "";

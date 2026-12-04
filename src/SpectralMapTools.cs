@@ -99,6 +99,7 @@ namespace SpectralMapTools
             kZoom = BindKey("Zoom (hold)", "Zoom", "C");
             kBackfaces = BindKey("Passable-surface scanner", "BackfaceScanner", "");
             kNewRun = BindKey("New run (fresh save, press twice)", "NewRun", "F11");
+            InitDiscord();
             kTimerReset = BindKey("Reset timer", "TimerReset", "");
             cfgUiScale = Cfg.Bind("UIScale", "1");
             cfgLineWidth = Cfg.Bind("LineWidth", "2.5");
@@ -831,7 +832,7 @@ namespace SpectralMapTools
         bool winPlaced;
         int tab;
         Vector2 scroll;
-        static readonly string[] tabs = { "Movement", "Save states", "Spawn", "Teeth", "Visualize", "HUD", "Speedrun", "Practice", "Trainers", "Keys" };
+        static readonly string[] tabs = { "Movement", "Save states", "Spawn", "Teeth", "Visualize", "HUD", "Speedrun", "Practice", "Segments", "Trainers", "Keys" };
 
         public Ui(Plugin plugin) { p = plugin; }
 
@@ -1310,8 +1311,9 @@ namespace SpectralMapTools
                 case 5: TabHud(); break;
                 case 6: TabSpeedrun(); break;
                 case 7: TabPractice(); break;
-                case 8: TabTrainers(); break;
-                case 9: TabKeys(); break;
+                case 8: TabSegments(); break;
+                case 9: TabTrainers(); break;
+                case 10: TabKeys(); break;
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
@@ -1589,21 +1591,7 @@ namespace SpectralMapTools
 
         void TabPractice()
         {
-            Section("SEGMENT PRACTICE");
-            Hint("Every run in speedrun mode saves your full progress at each split: teeth, items, doors, dialogue, journal, checkpoint, your position, speed, view, meter and health. Load one to practise from that point exactly as it was mid-run. The timer and splits continue from that split, and the timer starts when you move. Loading replaces the progress in the save slot you're on.");
-            foreach (var which in new[] { "pb", "latest" })
-            {
-                var list = p.SnapshotList(which);
-                GUILayout.Label(which == "pb" ? "From your personal best:" : "From your latest run:", sSub);
-                if (list.Count == 0) { Hint(which == "pb" ? "No PB snapshots yet: finish a run in speedrun mode." : "None yet: do a run in speedrun mode (F11 twice)."); continue; }
-                foreach (var e in list)
-                {
-                    GUILayout.BeginHorizontal();
-                    GUILayout.Label(System.IO.Path.GetFileName(e[0]) + ". " + e[1] + "   (" + Plugin.Fmt(float.Parse(e[2], System.Globalization.CultureInfo.InvariantCulture)) + ")", sSub);
-                    if (Button("Load")) p.LoadSnapshot(e[0]);
-                    GUILayout.EndHorizontal();
-                }
-            }
+            Hint("Segment practice has its own tab now: Segments.");
             Section("PB GHOST");
             p.showGhost = Switch(p.showGhost, "Show a ghost of your PB run while the timer runs");
             Hint(p.HasGhost ? "Ghost loaded from your PB's path. It follows the timer, so in segment practice it's where your PB was at that time." : "No PB path yet: finish a run in speedrun mode.");
@@ -1632,6 +1620,7 @@ namespace SpectralMapTools
             Hint("Sends the in-game time and every split to LiveSplit, so you can use your own LiveSplit layout. In LiveSplit: right-click → Control → Start TCP Server (port 16834), make a split file with the same splits in the same order (see splits.txt), and compare against Game Time.");
             bool ls = Switch(p.liveSplitOn, "Send to LiveSplit"); if (ls != p.liveSplitOn) { p.liveSplitOn = ls; p.liveSplitStatus = ls ? "connecting" : "off"; }
             if (p.liveSplitOn) Hint("Status: " + p.liveSplitStatus);
+            DiscordSection();
             Section("SHOWN DURING A RUN (OPTIONAL)");
             Hint("Speedrun mode only shows the timer/splits and your speed. These can be added; whatever is on is listed in the run record.");
             p.runShowInputs = Switch(p.runShowInputs, "Input display (WASD, jump, mouse, pause)");

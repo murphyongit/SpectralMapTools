@@ -11,7 +11,7 @@ The bot builds your server (channels, roles, rules, leaderboard) with one comman
 2. Click **New Application** (top right), name it (for example *Spectral Map Bot*), tick the box, click **Create**.
 3. In the left menu click **Bot**.
    - Click **Reset Token** → **Yes, do it!** → **Copy**. This is the bot's password: keep it secret. Paste it somewhere for step 4.
-   - Scroll down to **Privileged Gateway Intents** and switch on **Server Members Intent**. Click **Save Changes**.
+   - Scroll down to **Privileged Gateway Intents** and switch on **Server Members Intent** and **Message Content Intent** (the bot reads the mod's PB posts in #pbs). Click **Save Changes**.
 4. In the left menu click **OAuth2**, scroll to **OAuth2 URL Generator**:
    - Under **Scopes** tick **bot** and **applications.commands**.
    - Under **Bot Permissions** tick **Administrator** (simplest; the bot needs to create channels and roles).
@@ -28,15 +28,22 @@ The bot builds your server (channels, roles, rules, leaderboard) with one comman
 
 ## 5. Build the server
 1. In Discord go to **Server Settings → Roles** and drag the bot's role to the **top** of the list (it can only hand out roles below its own).
-2. In any channel type **/setup** and press Enter. In a few seconds you'll have:
-   - **INFO**: #welcome, #rules, #announcements, #how-to-submit (read-only, already written)
-   - **RUNS**: #submit-runs (for /submit), #verified-runs, #leaderboard (kept up to date by the bot)
-   - **COMMUNITY**: #general, #routing, #strats-and-tech, #clips, #tool-help
+2. In any channel type **/setup** and press Enter. Your existing channels are kept and sorted, and the missing ones are added:
+   - **INFO**: #announcements, #game-and-category-rules (rules + how to submit), #resources (mod download, route map, files), #leaderboard (kept up to date by the bot)
+   - **RUNS**: #run-verification (/submit here; verified runs are posted here), #pbs (new PBs posted automatically by the mod)
+   - **COMMUNITY**: #general, #known-glitches, #routing-and-strats, #clips, #tool-help
    - **STAFF** (verifiers only): #pending-runs, #staff-chat
-   - **VOICE**: Racing, Hangout
+   - **VOICE**: General, Running
    - Roles: **Run Verifier**, **World Record**, **Runner**
+   The empty "Text Channels" and "Voice Channels" groups are removed afterwards.
 3. Give the **Run Verifier** role to people you trust to review runs (you included).
 4. You can run /setup again any time: it refreshes the rules and guide texts and permissions without duplicating anything.
+
+## The #pbs feed
+Each runner types **/link** once and pastes the key into the mod (F1 → Speedrun → Paste link key). After that every new personal best they get in speedrun mode is posted in #pbs with their time and stats, and a **Submit for the leaderboard** button that only asks for the video link. The key is signed, so nobody can post a PB in someone else's name. PBs posted while the bot was offline are picked up when it starts.
+
+## Files in #resources
+Make a folder called `resources` inside the bot folder and put the files to share in it (save folders zipped, segment packs, up to 10 files under 24 MB each). Run /setup again and they're attached to the #resources post.
 
 ## Changing things
 - **Rules, welcome and submission texts**: edit `texts.py` in Notepad, restart the bot, run /setup.

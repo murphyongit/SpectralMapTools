@@ -20,6 +20,7 @@ HOTKEYS (change them in the menu's Keys tab)
   Home  Teleport to checkpoint
   Insert  Spawn carryable TV at crosshair     Delete  Remove last spawned TV
   F11  New run: press twice to turn your current save slot into a fresh save
+       (speedrun mode: cheats off, run record, timer)
   C    Zoom (hold, scroll to change)
 
 Fly controls: WASD, Space up, Ctrl down, Shift fast, Alt slow, mouse wheel = speed.
@@ -32,6 +33,15 @@ UPDATING
   The newest version is always at:
   https://github.com/murphyongit/SpectralMapTools/releases/latest/download/SpectralMapTools.zip
   Unzip it into the game folder again. Your config.ini and save states are kept.
+
+PRACTISING SEGMENTS
+  Menu (F1) -> Segments tab. After a run in speedrun mode there's a practice point at every split,
+  every Fungal Shrine and right before each hard part (prop flings, sky climb). Add your own hard
+  parts in SpectralMapTools\segments.txt, or press "Save a point here".
+
+DISCORD
+  In the Spectral Map Speedrunning Discord type /link, copy the key, then Menu (F1) -> Speedrun tab
+  -> Paste link key. Your new PBs in speedrun mode are then posted in #pbs automatically.
 
 NOTES
 - Your own settings and save states are stored in SpectralMapTools\ (config.ini, states\).

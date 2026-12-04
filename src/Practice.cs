@@ -18,31 +18,7 @@ namespace SpectralMapTools
         static string PracticeDir { get { return Path.Combine(Bootstrap.Dir, "practice"); } }
 
         // ---------- snapshots ----------
-        void OnSplitSnapshot(int i)
-        {
-            if (pc == null) return;
-            ResolveSpeedrun();
-            int slot = (int)fCurSlot.GetValue(null);
-            string src = (string)mGetSlotPath.Invoke(null, new object[] { slot });
-            string dir = Path.Combine(PracticeDir, "latest", (i + 1).ToString("00"));
-            if (Directory.Exists(dir)) Directory.Delete(dir, true);
-            Directory.CreateDirectory(dir);
-            foreach (var f in Directory.GetFiles(src)) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), true);
-            var v = pc.rb != null ? pc.rb.linearVelocity : Vector3.zero; var pos = pc.transform.position;
-            var lines = new List<string>
-            {
-                "split\t" + (i + 1) + "\t" + route[i].name,
-                "scene\t" + SceneManager.GetActiveScene().name,
-                string.Format(PIC, "pos\t{0}\t{1}\t{2}", pos.x, pos.y, pos.z),
-                string.Format(PIC, "vel\t{0}\t{1}\t{2}", v.x, v.y, v.z),
-                string.Format(PIC, "view\t{0}\t{1}", fYaw(pc), fPitch(pc)),
-                string.Format(PIC, "meter\t{0}", mm != null ? mm.magicPoints : -1f),
-                string.Format(PIC, "hp\t{0}", hp != null ? hp.currentHP : -1f),
-                string.Format(PIC, "igt\t{0}\t{1}", igt, rta),
-            };
-            for (int k = 0; k < route.Count; k++) if (route[k].time >= 0) lines.Add("done\t" + SplitKey(route[k]) + "\t" + route[k].time.ToString("0.000", PIC));
-            File.WriteAllLines(Path.Combine(dir, "state.txt"), lines.ToArray());
-        }
+        void OnSplitSnapshot(int i) { SaveSegment("latest", "Split", route[i].name); }
 
         // when a run becomes the PB, its snapshots and path become the PB ones
         void KeepPbPractice()
@@ -88,7 +64,7 @@ namespace SpectralMapTools
                 int slot = (int)fCurSlot.GetValue(null);
                 string dst = (string)mGetSlotPath.Invoke(null, new object[] { slot });
                 foreach (var f in ProgressFiles) { var p = Path.Combine(dst, f); if (File.Exists(p)) File.Delete(p); }
-                foreach (var f in Directory.GetFiles(dir)) { var n = Path.GetFileName(f); if (n != "state.txt" && n != "Character.json" && n != "Save.json") File.Copy(f, Path.Combine(dst, n), true); }
+                foreach (var f in Directory.GetFiles(dir, "*.json")) { var n = Path.GetFileName(f); if (n != "Character.json" && n != "Save.json") File.Copy(f, Path.Combine(dst, n), true); }
                 try { ClearTvs(); } catch { }
                 mOnSaveChange.Invoke(null, null);
                 var lm = fLmInstance.GetValue(null);
@@ -122,7 +98,8 @@ namespace SpectralMapTools
                 if (map.ContainsKey("done")) foreach (var d in map["done"]) { var s = route.FirstOrDefault(r => SplitKey(r) == d[1]); if (s != null) s.time = float.Parse(d[2], PIC); }
                 lastTeeth = -1; lastItems = -1;
                 timerArmed = true;
-                Say("Segment practice from split " + map["split"][0][1] + " · " + map["split"][0][2] + " · timer starts when you move");
+                try { RestoreBodies(pendingState); } catch (Exception be) { Bootstrap.Log("props: " + be.Message); }
+                Say("Practising from " + map["split"][0][2] + " · timer starts when you move");
             }
             catch (Exception e) { Say("Snapshot couldn't be applied: " + e.Message); }
             pendingState = null;
