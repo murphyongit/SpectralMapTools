@@ -98,6 +98,8 @@ namespace SpectralMapTools
             kTeeth = BindKey("Show teeth", "Teeth", "");
             kZoom = BindKey("Zoom (hold)", "Zoom", "C");
             kBackfaces = BindKey("Passable-surface scanner", "BackfaceScanner", "");
+            kNewRun = BindKey("New run (fresh save, press twice)", "NewRun", "F11");
+            kTimerReset = BindKey("Reset timer", "TimerReset", "");
             cfgUiScale = Cfg.Bind("UIScale", "1");
             cfgLineWidth = Cfg.Bind("LineWidth", "2.5");
             float.TryParse(cfgUiScale.Value, NumberStyles.Float, IC, out uiScale); if (uiScale < 0.3f) uiScale = 1f;
@@ -150,6 +152,7 @@ namespace SpectralMapTools
             if (pc == null) { findTimer -= Time.unscaledDeltaTime; if (findTimer <= 0f) { findTimer = 1f; FindPlayer(); } }
             try { UpdateEnemyBar(); } catch { }
             try { UpdateScoreTotal(); } catch { }
+            try { UpdateSpeedrun(); } catch { }
             try { UpdateRangeCheck(); } catch { }
             if (statusTimer > 0f) statusTimer -= Time.unscaledDeltaTime;
 
@@ -819,7 +822,7 @@ namespace SpectralMapTools
         bool winPlaced;
         int tab;
         Vector2 scroll;
-        static readonly string[] tabs = { "Movement", "Save states", "Spawn", "Teeth", "Visualize", "HUD", "Keys" };
+        static readonly string[] tabs = { "Movement", "Save states", "Spawn", "Teeth", "Visualize", "HUD", "Speedrun", "Keys" };
 
         public Ui(Plugin plugin) { p = plugin; }
 
@@ -975,6 +978,8 @@ namespace SpectralMapTools
             if (p.showEnemyBar) DrawEnemyBar();
             if (p.showRangeCheck && !p.showMenu) DrawRangeBadge();
             if (p.showScoreTotal) DrawScoreTotal();
+            if (p.showTimer) DrawTimer();
+            DrawSpeedrunMsg();
             DrawToast();
             if (p.showMenu) DrawMenu();
         }
@@ -1291,7 +1296,8 @@ namespace SpectralMapTools
                 case 3: TabTeeth(); break;
                 case 4: TabVisualize(); break;
                 case 5: TabHud(); break;
-                case 6: TabKeys(); break;
+                case 6: TabSpeedrun(); break;
+                case 7: TabKeys(); break;
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
@@ -1558,6 +1564,24 @@ namespace SpectralMapTools
             float us = Slider(p.uiScale, 0.5f, 2.5f, "UI scale", "0.00"); if (Mathf.Abs(us - p.uiScale) > 0.005f) p.ApplyUiScale(us);
             Section("STATS");
             if (Button("Reset peak speed")) { p.peakH = p.peakTotal = 0; }
+        }
+
+        void TabSpeedrun()
+        {
+            Section("NEW RUN");
+            Hint("Turns the save slot you're playing on into a brand-new save (all progress, teeth, doors, dialogue, journal and checkpoints wiped; your character's look is kept), then reloads at spawn. The key asks for a second press so you can't do it by accident. A copy of the slot as it was goes to 'save backups/before last new run' each time.");
+            GUILayout.BeginHorizontal();
+            if (Button("Start a new run now", true)) p.StartNewRun();
+            GUILayout.EndHorizontal();
+            Section("IN-GAME TIMER");
+            Hint("In-game time leaves out loading screens (including the reload after pressing Q) and the pause menu. Real time is shown next to it. After a new run the timer starts the moment you move, and it stops when the 23rd tooth is collected. Each tooth is a split.");
+            p.showTimer = Switch(p.showTimer, "Show the timer (top right)");
+            p.timerStartOnMove = Switch(p.timerStartOnMove, "Start on first movement (otherwise starts as soon as it's armed)");
+            p.timerStopAt23 = Switch(p.timerStopAt23, "Stop at 23 teeth");
+            GUILayout.BeginHorizontal();
+            if (Button("Start timer now")) p.StartTimer();
+            if (Button("Reset timer")) { p.ResetTimer(); p.timerArmed = p.timerStartOnMove; }
+            GUILayout.EndHorizontal();
         }
 
         void TabKeys()
