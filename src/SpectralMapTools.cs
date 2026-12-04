@@ -149,6 +149,7 @@ namespace SpectralMapTools
         {
             if (pc == null) { findTimer -= Time.unscaledDeltaTime; if (findTimer <= 0f) { findTimer = 1f; FindPlayer(); } }
             try { UpdateEnemyBar(); } catch { }
+            try { UpdateScoreTotal(); } catch { }
             try { UpdateRangeCheck(); } catch { }
             if (statusTimer > 0f) statusTimer -= Time.unscaledDeltaTime;
 
@@ -795,7 +796,7 @@ namespace SpectralMapTools
     // =====================================================================================
     //  UI: styles, HUD, labels, menu
     // =====================================================================================
-    public class Ui
+    public partial class Ui
     {
         readonly Plugin p;
         static readonly CultureInfo IC = CultureInfo.InvariantCulture;
@@ -973,6 +974,7 @@ namespace SpectralMapTools
             if (p.showHud) DrawHud();
             if (p.showEnemyBar) DrawEnemyBar();
             if (p.showRangeCheck && !p.showMenu) DrawRangeBadge();
+            if (p.showScoreTotal) DrawScoreTotal();
             DrawToast();
             if (p.showMenu) DrawMenu();
         }
@@ -1547,6 +1549,8 @@ namespace SpectralMapTools
             p.showEnemyBar = Switch(p.showEnemyBar, "Enemy health bar (top of screen)");
             p.showRangeCheck = Switch(p.showRangeCheck, "Fireball range check under the crosshair");
             p.showWorms = Switch(p.showWorms, "Mark the worms (quest slugs)");
+            p.showScoreTotal = Switch(p.showScoreTotal, "Combo total + Begsplat target (top right)");
+            if (Button("Reset best combo")) p.bestTotal = 0;
             Section("ZOOM");
             Hint("Hold [" + (K(Key_("Zoom (hold)")) ?? "-") + "] to zoom; scroll while holding to change how far.");
             p.zoomFactor = Slider(p.zoomFactor, 1.5f, 12f, "Zoom amount", "0.0");
