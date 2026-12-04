@@ -10,7 +10,7 @@ dotnet "$CSC" -nologo -nostdlib -noconfig -langversion:9 -optimize -target:libra
 dotnet "$CSC" -nologo -nostdlib -noconfig -langversion:9 -optimize -target:library \
   -nowarn:CS0436,CS1701,CS1702,CS0618 -out:out/SpectralMapTools.dll \
   $(for f in mscorlib netstandard System System.Core UnityEngine UnityEngine.CoreModule UnityEngine.PhysicsModule \
-     UnityEngine.IMGUIModule UnityEngine.TextRenderingModule UnityEngine.InputLegacyModule UnityEngine.SharedInternalsModule \
+     UnityEngine.IMGUIModule UnityEngine.UIModule UnityEngine.TextRenderingModule UnityEngine.InputLegacyModule UnityEngine.SharedInternalsModule \
      Unity.InputSystem Assembly-CSharp 0Harmony; do echo -n "-r:$REFS/$f.dll "; done) \
   $(ls src/*.cs | grep -v SMLoader.cs)
 echo "Built out/SMLoader.dll and out/SpectralMapTools.dll"

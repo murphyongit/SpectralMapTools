@@ -156,10 +156,12 @@ namespace SpectralMapTools
             try { UpdateEnemyBar(); } catch { }
             try { UpdateScoreTotal(); } catch { }
             try { UpdateSpeedrun(); } catch { }
+            try { UpdateReplayRecording(); } catch { }
+            try { UpdateReplay(); } catch (Exception e) { Bootstrap.Log("replay: " + e); }
             if (!speedrunMode) try { UpdateRangeCheck(); } catch { }
             if (statusTimer > 0f) statusTimer -= Time.unscaledDeltaTime;
 
-            if (speedrunMode) { if (Pressed(kMenu)) SetMenu(!showMenu); }
+            if (speedrunMode || replayOn) { if (Pressed(kMenu)) SetMenu(!showMenu); if (replayOn) return; }
             else if (rebinding != null) { HandleRebind(); }
             else
             {
@@ -235,6 +237,7 @@ namespace SpectralMapTools
             try { ApplyZoom(cam); } catch { }
             world.Begin();
             labels.Clear();
+            if (replayOn) { try { LateUpdateReplay(); if (cam != null) { world.SetCamera(cam, lineWidth); DrawReplayWorld(); } } catch { } world.End(cam, xray); return; }
             if (cam != null && pc != null) { BuildWorld(cam); try { DrawWorms(cam); } catch { } }
             world.End(cam, xray);
         }
@@ -834,7 +837,7 @@ namespace SpectralMapTools
         bool winPlaced;
         int tab;
         Vector2 scroll;
-        static readonly string[] tabs = { "Movement", "Save states", "Spawn", "Teeth", "Visualize", "HUD", "Speedrun", "Practice", "Segments", "Trainers", "Keys" };
+        static readonly string[] tabs = { "Movement", "Save states", "Spawn", "Teeth", "Visualize", "HUD", "Speedrun", "Practice", "Segments", "Replays", "Trainers", "Keys" };
 
         public Ui(Plugin plugin) { p = plugin; }
 
@@ -985,6 +988,7 @@ namespace SpectralMapTools
             BuildStyles();
             GUI.depth = -1000;
             if (p.speedrunMode) { DrawSpeedrunScreen(); return; }
+            if (p.replayOn) { DrawReplayScreen(); DrawToast(); DrawSpeedrunMsg(); if (p.showMenu) DrawMenu(); return; }
 
             if ((p.showLabels && p.showTriggers) || (p.showTeeth && p.showTeethLabels) || p.showRouteLine || p.showGhost) DrawLabels();
             if (p.showHud) DrawHud();
@@ -1314,8 +1318,9 @@ namespace SpectralMapTools
                 case 6: TabSpeedrun(); break;
                 case 7: TabPractice(); break;
                 case 8: TabSegments(); break;
-                case 9: TabTrainers(); break;
-                case 10: TabKeys(); break;
+                case 9: TabReplays(); break;
+                case 10: TabTrainers(); break;
+                case 11: TabKeys(); break;
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();

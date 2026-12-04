@@ -179,7 +179,7 @@ namespace SpectralMapTools
                     labels.Add(new Label { p = s.Value + Vector3.up * 2.5f, title = (k + 1) + ". " + s.Key, detail = isNext ? "next" : null, c = c, dist = isNext ? 0f : d, inside = false, always = isNext });
                 }
             }
-            if (showGhost && (timerRunning || timerFinished) && HasGhost)
+            if (showGhost && !replayOn && (timerRunning || timerFinished) && HasGhost)
             {
                 Vector3 gp; if (GhostAt(igt, out gp))
                 {

@@ -108,6 +108,18 @@ namespace SpectralMapTools
             if (cc != null) { height = cc.bounds.size.y; footBelow = pc.transform.position.y - cc.bounds.min.y; }
         }
 
+        // the runner in a replay's third person / free camera: the same NPC body, nearly solid
+        Material runnerMat;
+        void DrawRunnerBody(Vector3 feet, Vector3 heading, float h)
+        {
+            if (ghostParts == null && (ghostRetry -= Time.unscaledDeltaTime) <= 0f) { ghostRetry = 2f; BuildGhostBody(); }
+            if (ghostParts == null) { world.Circle(feet + Vector3.up * h * 0.5f, Vector3.right, Vector3.up, h * 0.5f, Color.white, 2f); world.Circle(feet + Vector3.up * h * 0.5f, Vector3.forward, Vector3.up, h * 0.5f, Color.white, 2f); return; }
+            if (runnerMat == null) { var sh = Shader.Find("Hidden/Internal-Colored"); if (sh == null) return; runnerMat = GhostMat(sh, 4, new Color(0.92f, 0.95f, 1f, 0.88f)); runnerMat.SetInt("_ZWrite", 1); runnerMat.renderQueue = 2450; }
+            float s = h / ghostHeight;
+            var basis = Matrix4x4.TRS(feet, Quaternion.LookRotation(heading, Vector3.up), Vector3.one * s) * Matrix4x4.Translate(new Vector3(-ghostCenter.x, -ghostMinY, -ghostCenter.z));
+            foreach (var part in ghostParts) { var m = basis * part.m; for (int sm = 0; sm < part.mesh.subMeshCount; sm++) Graphics.DrawMesh(part.mesh, m, runnerMat, 0, null, sm); }
+        }
+
         void DrawGhost(WorldLines world, Vector3 gp)
         {
             // heading from the last moment of movement

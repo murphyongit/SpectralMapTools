@@ -99,6 +99,7 @@ namespace SpectralMapTools
         {
             var k = SplitKey(route[i]);
             int c; reachedCount.TryGetValue(k, out c); reachedCount[k] = c + 1; SaveStats();
+            try { ReplayOnSplit(i); } catch { }
             float seg = SegmentTime(i); float g;
             if (seg >= 0 && (!golds.TryGetValue(k, out g) || seg < g)) { golds[k] = seg; SaveGolds(); }
             if (liveSplitOn) LsOnSplit();
@@ -125,24 +126,27 @@ namespace SpectralMapTools
         void DrawInputDisplay()
         {
             var kb = Keyboard.current; var ms = Mouse.current; if (kb == null) return;
-            float k = 34 * S, gap = 4 * S, x0 = 22 * S, y0 = Screen.height - 22 * S - k * 2 - gap - 30 * S;
+            DrawInputKeys(kb.wKey.isPressed, kb.aKey.isPressed, kb.sKey.isPressed, kb.dKey.isPressed, kb.spaceKey.isPressed,
+                ms != null && ms.leftButton.isPressed, ms != null && ms.rightButton.isPressed, kb.escapeKey.isPressed || Time.timeScale == 0f, 0f);
+        }
+
+        void DrawInputKeys(bool w, bool a, bool s, bool d, bool jump, bool lmb, bool rmb, bool esc, float lift)
+        {
+            float k = 34 * S, gap = 4 * S, x0 = 22 * S, y0 = Screen.height - 22 * S - k * 2 - gap - 30 * S - lift;
             Color on = Hex(0x46D18A), off = new Color(0.05f, 0.06f, 0.09f, 0.7f);
             System.Action<float, float, float, string, bool> key = (x, y, w, t, pressed) =>
             {
                 Box(new Rect(x, y, w, k), pressed ? on : off, round6);
                 var sz = Size(t, sSub); Text(new Rect(x + (w - sz.x) / 2, y + (k - sz.y) / 2, sz.x + 4, sz.y + 2), t, sSub, pressed ? Color.black : Txt);
             };
-            key(x0 + k + gap, y0, k, "W", kb.wKey.isPressed);
-            key(x0, y0 + k + gap, k, "A", kb.aKey.isPressed);
-            key(x0 + k + gap, y0 + k + gap, k, "S", kb.sKey.isPressed);
-            key(x0 + (k + gap) * 2, y0 + k + gap, k, "D", kb.dKey.isPressed);
-            key(x0, y0 + (k + gap) * 2, k * 3 + gap * 2, "JUMP", kb.spaceKey.isPressed);
-            if (ms != null)
-            {
-                key(x0 + (k + gap) * 3 + gap * 2, y0 + k + gap, k * 1.3f, "LMB", ms.leftButton.isPressed);
-                key(x0 + (k + gap) * 3 + gap * 2 + k * 1.3f + gap, y0 + k + gap, k * 1.3f, "RMB", ms.rightButton.isPressed);
-            }
-            key(x0 + (k + gap) * 3 + gap * 2, y0, k * 1.3f, "ESC", kb.escapeKey.isPressed || Time.timeScale == 0f);
+            key(x0 + k + gap, y0, k, "W", w);
+            key(x0, y0 + k + gap, k, "A", a);
+            key(x0 + k + gap, y0 + k + gap, k, "S", s);
+            key(x0 + (k + gap) * 2, y0 + k + gap, k, "D", d);
+            key(x0, y0 + (k + gap) * 2, k * 3 + gap * 2, "JUMP", jump);
+            key(x0 + (k + gap) * 3 + gap * 2, y0 + k + gap, k * 1.3f, "LMB", lmb);
+            key(x0 + (k + gap) * 3 + gap * 2 + k * 1.3f + gap, y0 + k + gap, k * 1.3f, "RMB", rmb);
+            key(x0 + (k + gap) * 3 + gap * 2, y0, k * 1.3f, "ESC", esc);
         }
     }
 }
