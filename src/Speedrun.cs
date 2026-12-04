@@ -120,14 +120,16 @@ namespace SpectralMapTools
             catch { return -1; }
         }
 
-        public void ResetTimer() { igt = rta = 0f; timerRunning = timerFinished = false; timerArmed = false; splits.Clear(); lastTeeth = -1; lastItems = -1; }
+        public void ResetTimer() { igt = rta = 0f; timerRunning = timerFinished = false; timerArmed = false; splits.Clear(); lastTeeth = -1; lastItems = -1; ResetRouteSplits(); }
         public void StartTimer() { timerRunning = true; timerArmed = false; timerFinished = false; }
 
         void Say(string s) { speedrunMsg = s; speedrunMsgUntil = Time.unscaledTime + 4f; }
 
+        bool splitsLoaded;
         void UpdateSpeedrun()
         {
             ResolveSpeedrun();
+            if (!splitsLoaded) { splitsLoaded = true; LoadSplits(); }
             if (Pressed(kNewRun) && !showMenu) NewRunPressed();
             if (Pressed(kTimerReset) && !showMenu) { ResetTimer(); timerArmed = timerStartOnMove; Say(timerStartOnMove ? "Timer reset · starts when you move" : "Timer reset"); }
 
@@ -165,7 +167,10 @@ namespace SpectralMapTools
                     for (int i = 0; i < 8; i++) if (haveItem[i] && !before[i]) splits.Add(new KeyValuePair<string, float>(RunItemNames[i], igt));
                 lastItems = it;
             }
-            if (timerStopAtEnd && timerRunning && t >= TeethGoal && it >= ItemsGoal) { timerRunning = false; timerFinished = true; Say("All 22 teeth and 8 items · " + Fmt(igt)); }
+            UpdateRouteSplits();
+            bool allSplits = route.Count > 0 && CurrentSplit() >= route.Count;
+            if (timerStopAtEnd && timerRunning && ((t >= TeethGoal && it >= ItemsGoal) || allSplits))
+            { timerRunning = false; timerFinished = true; Say("Done · " + Fmt(igt)); OnRunFinished(); }
         }
 
         public static string Fmt(float s)
@@ -179,9 +184,9 @@ namespace SpectralMapTools
     {
         void DrawTimer()
         {
-            float W = 260 * S, pad = 14 * S, x = Screen.width - W - 18 * S, y = (p.showScoreTotal && (p.comboActive || p.bestTotal > 0) ? 132 : 18) * S;
-            int ns = Mathf.Min(4, p.splits.Count);
-            float H = (78 + ns * 18) * S;
+            float W = 330 * S, pad = 14 * S, x = Screen.width - W - 18 * S, y = (p.showScoreTotal && (p.comboActive || p.bestTotal > 0) ? 132 : 18) * S;
+            int rows = Mathf.Min(8, Mathf.Max(1, p.route.Count));
+            float H = (84 + rows * 18 + (p.pbTotal >= 0 ? 18 : 0)) * S;
             Box(new Rect(x, y, W, H), new Color(0.05f, 0.06f, 0.09f, 0.82f), round16);
             string head = p.timerFinished ? "FINISHED" : p.timerRunning ? "IN-GAME TIME" : p.timerArmed ? "READY · MOVE TO START" : "IN-GAME TIME";
             Text(new Rect(x + pad, y + pad - 4 * S, W, 20 * S), head, sSub, Sub);
@@ -190,15 +195,8 @@ namespace SpectralMapTools
             string rt = "real " + Plugin.Fmt(p.rta); var rs = Size(rt, sSub);
             Text(new Rect(x + W - pad - rs.x, y + pad - 4 * S, rs.x + 4 * S, 20 * S), rt, sSub, Sub);
             Text(new Rect(x + pad, y + pad + 44 * S, W, 20 * S), "teeth " + Mathf.Max(0, p.teethNow) + " / " + Plugin.TeethGoal + "   ·   items " + Mathf.Max(0, p.itemCount) + " / " + Plugin.ItemsGoal, sSub, Sub);
-            for (int i = 0; i < ns; i++)
-            {
-                var sp = p.splits[p.splits.Count - ns + i];
-                float prev = p.splits.Count - ns + i > 0 ? p.splits[p.splits.Count - ns + i - 1].Value : 0f;
-                string l = sp.Key; string r = Plugin.Fmt(sp.Value) + "  (+" + Plugin.Fmt(sp.Value - prev) + ")";
-                float yy = y + pad + (64 + i * 18) * S;
-                Text(new Rect(x + pad, yy, W, 20 * S), l, sSub, Txt);
-                var sz = Size(r, sSub); Text(new Rect(x + W - pad - sz.x, yy, sz.x + 4 * S, 20 * S), r, sSub, Txt);
-            }
+            if (p.route.Count > 0) DrawRouteSplits(x, y + pad + 66 * S, W, pad, rows);
+            if (p.pbTotal >= 0) { string pbs = "personal best " + Plugin.Fmt(p.pbTotal); Text(new Rect(x + pad, y + H - pad - 14 * S, W, 20 * S), pbs, sSub, Sub); }
         }
 
         void DrawSpeedrunMsg()

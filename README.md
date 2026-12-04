@@ -13,7 +13,7 @@ Practice / debug mod for the **Spectral Map** demo (Unity 6000.3, Mono).
 - **Collision view** around the player
 - **Tooth tracker**: all 25 teeth marked (available / locked / NPC / collected / unreachable) with a list and teleport buttons
 - **Carryable TV spawner** at the crosshair
-- **Speedrun tab**: one key (F11, press twice) turns your current save slot into a brand-new save and reloads at spawn (your character is kept, a backup of the old slot is saved); an in-game timer that leaves out loading screens and pause, starts when you move, splits on every tooth and item, and stops once all 22 teeth and all 8 items are collected; item counter (x / 8, with what is missing) in the F2 panel
+- **Speedrun tab**: one key (F11, press twice) turns your current save slot into a brand-new save and reloads at spawn (your character is kept, a backup of the old slot is saved); an in-game timer that leaves out loading screens and pause, starts when you move, splits on every tooth and item, and stops once all 22 teeth and all 8 items are collected; item counter (x / 8, with what is missing) in the F2 panel; route splits in the route map order (editable splits.txt) with personal-best comparison
 - **Combo total** (top right): the running score × trick count as you go, a progress bar to Begsplat's 121,393 target (green when reached), and your best combo
 - **Striker practice**: enemy health bar, respawn the striker (watchdog), zoom (hold C), fireball range check, worm markers
 - In-game menu (F1) with rebindable hotkeys

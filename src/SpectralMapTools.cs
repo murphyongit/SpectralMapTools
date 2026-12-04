@@ -1590,6 +1590,12 @@ namespace SpectralMapTools
             if (Button("Start timer now")) p.StartTimer();
             if (Button("Reset timer")) { p.ResetTimer(); p.timerArmed = p.timerStartOnMove; }
             GUILayout.EndHorizontal();
+            Section("ROUTE SPLITS");
+            Hint("Splits follow the route map's order (" + p.route.Count + " splits: 22 teeth + 8 items). A split is timed the moment it happens, even out of order. Edit the order in SpectralMapTools\\splits.txt in the game folder (open it with Notepad), then press Reload. Your fastest finished run is kept as the personal best and every split shows how far ahead (green) or behind (red) you are.");
+            GUILayout.BeginHorizontal();
+            if (Button("Reload splits")) p.LoadSplits();
+            if (Button("Clear personal best")) { try { System.IO.File.Delete(System.IO.Path.Combine(Bootstrap.Dir, "pb.txt")); } catch { } p.LoadSplits(); }
+            GUILayout.EndHorizontal();
         }
 
         void TabKeys()
