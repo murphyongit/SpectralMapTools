@@ -19,20 +19,26 @@ namespace SpectralMapTools
     public partial class Plugin
     {
         public Opt kNewRun, kTimerReset;
-        public bool showTimer = true, timerStartOnMove = true, timerStopAt23 = true;
+        public bool showTimer = true, timerStartOnMove = true, timerStopAtEnd = true;
+        public const int TeethGoal = 22, ItemsGoal = 8;
+        // the 8 obtainable items in the demo (the rest of the game's 19 item definitions are tests or not in the demo)
+        public static readonly string[] RunItems = { "seed", "spectralflame", "slimehook", "sponge", "lichen", "moldmidi", "bezoar", "homunculus" };
+        public static readonly string[] RunItemNames = { "World Seed", "Spectral Flame", "Slime Hook", "Fungal Sponge", "Lichen Branch", "Mold Midi", "Polluted Bezoar", "Tortured Homunculus" };
+        public bool[] haveItem = new bool[8]; public int itemCount = -1, teethNow = -1;
 
         // progress files that make up a save; Character.json (your look) and Save.json (the slot entry) are kept
         static readonly string[] ProgressFiles = { "Checkpoint.json", "DeathLog.json", "Dialogue.json", "Doors.json", "Inventory.json", "Journal.json", "Spectrum.json", "Tooth.json" };
 
         public float igt, rta;                       // in-game time (no loads, no pause) and real time
         public bool timerRunning, timerArmed, timerFinished;
-        public List<KeyValuePair<int, float>> splits = new List<KeyValuePair<int, float>>();
-        int lastTeeth = -1;
+        public List<KeyValuePair<string, float>> splits = new List<KeyValuePair<string, float>>();
+        int lastTeeth = -1, lastItems = -1;
         float newRunConfirmUntil = -1f;
         public string speedrunMsg = ""; public float speedrunMsgUntil;
 
         static FieldInfo fLoader, fLmInstance, fToothCount, fToothInstance, fCurSlot;
         static MethodInfo mOnSaveChange, mLoadScene, mGetSlotPath;
+        static FieldInfo fInvInstance, fInvItems, fItemId;
 
         static void ResolveSpeedrun()
         {
@@ -46,6 +52,9 @@ namespace SpectralMapTools
             mLoadScene = AccessTools.Method(lm, "LoadScene", new[] { typeof(string) });
             var tm = AccessTools.TypeByName("ToothManager");
             fToothInstance = AccessTools.Field(tm, "Instance"); fToothCount = AccessTools.Field(tm, "ToothCount");
+            var im = AccessTools.TypeByName("InventoryManager");
+            fInvInstance = AccessTools.Field(im, "Instance"); fInvItems = AccessTools.Field(im, "InventoryItems");
+            fItemId = AccessTools.Field(AccessTools.TypeByName("Item"), "ID");
         }
 
         bool Loading()
@@ -92,7 +101,26 @@ namespace SpectralMapTools
             catch (Exception e) { Say("New run failed: " + e.Message); Debug.LogError("[SMT] new run: " + e); }
         }
 
-        public void ResetTimer() { igt = rta = 0f; timerRunning = timerFinished = false; timerArmed = false; splits.Clear(); lastTeeth = -1; }
+        // which of the 8 run items are in the inventory right now (-1 if the inventory isn't loaded)
+        int Items()
+        {
+            try
+            {
+                var inv = fInvInstance.GetValue(null); if (inv == null) return -1;
+                var list = fInvItems.GetValue(inv) as System.Collections.IList; if (list == null) return -1;
+                for (int i = 0; i < 8; i++) haveItem[i] = false;
+                foreach (var it in list)
+                {
+                    if (it == null) continue; var id = fItemId.GetValue(it) as string;
+                    int k = Array.IndexOf(RunItems, id); if (k >= 0) haveItem[k] = true;
+                }
+                int n = 0; for (int i = 0; i < 8; i++) if (haveItem[i]) n++;
+                return n;
+            }
+            catch { return -1; }
+        }
+
+        public void ResetTimer() { igt = rta = 0f; timerRunning = timerFinished = false; timerArmed = false; splits.Clear(); lastTeeth = -1; lastItems = -1; }
         public void StartTimer() { timerRunning = true; timerArmed = false; timerFinished = false; }
 
         void Say(string s) { speedrunMsg = s; speedrunMsgUntil = Time.unscaledTime + 4f; }
@@ -123,13 +151,21 @@ namespace SpectralMapTools
                 rta += Time.unscaledDeltaTime;
                 if (!loading && !paused) igt += Time.unscaledDeltaTime;
             }
-            int t = Teeth();
+            int t = Teeth(); teethNow = t;
+            bool[] before = (bool[])haveItem.Clone();
+            int it = Items(); itemCount = it;
             if (t >= 0)
             {
-                if (lastTeeth >= 0 && t > lastTeeth && timerRunning) splits.Add(new KeyValuePair<int, float>(t, igt));
+                if (lastTeeth >= 0 && t > lastTeeth && timerRunning) splits.Add(new KeyValuePair<string, float>("tooth " + t, igt));
                 lastTeeth = t;
-                if (timerStopAt23 && timerRunning && t >= 23) { timerRunning = false; timerFinished = true; Say("All 23 teeth · " + Fmt(igt)); }
             }
+            if (it >= 0)
+            {
+                if (lastItems >= 0 && it > lastItems && timerRunning)
+                    for (int i = 0; i < 8; i++) if (haveItem[i] && !before[i]) splits.Add(new KeyValuePair<string, float>(RunItemNames[i], igt));
+                lastItems = it;
+            }
+            if (timerStopAtEnd && timerRunning && t >= TeethGoal && it >= ItemsGoal) { timerRunning = false; timerFinished = true; Say("All 22 teeth and 8 items · " + Fmt(igt)); }
         }
 
         public static string Fmt(float s)
@@ -153,13 +189,12 @@ namespace SpectralMapTools
             Text(new Rect(x + pad, y + pad + 12 * S, W, 30 * S), Plugin.Fmt(p.igt), sTitle, c);
             string rt = "real " + Plugin.Fmt(p.rta); var rs = Size(rt, sSub);
             Text(new Rect(x + W - pad - rs.x, y + pad - 4 * S, rs.x + 4 * S, 20 * S), rt, sSub, Sub);
-            int teeth = p.splits.Count > 0 ? p.splits[p.splits.Count - 1].Key : 0;
-            Text(new Rect(x + pad, y + pad + 44 * S, W, 20 * S), "teeth " + Mathf.Max(0, teeth) + " / 23", sSub, Sub);
+            Text(new Rect(x + pad, y + pad + 44 * S, W, 20 * S), "teeth " + Mathf.Max(0, p.teethNow) + " / " + Plugin.TeethGoal + "   ·   items " + Mathf.Max(0, p.itemCount) + " / " + Plugin.ItemsGoal, sSub, Sub);
             for (int i = 0; i < ns; i++)
             {
                 var sp = p.splits[p.splits.Count - ns + i];
                 float prev = p.splits.Count - ns + i > 0 ? p.splits[p.splits.Count - ns + i - 1].Value : 0f;
-                string l = "tooth " + sp.Key; string r = Plugin.Fmt(sp.Value) + "  (+" + Plugin.Fmt(sp.Value - prev) + ")";
+                string l = sp.Key; string r = Plugin.Fmt(sp.Value) + "  (+" + Plugin.Fmt(sp.Value - prev) + ")";
                 float yy = y + pad + (64 + i * 18) * S;
                 Text(new Rect(x + pad, yy, W, 20 * S), l, sSub, Txt);
                 var sz = Size(r, sSub); Text(new Rect(x + W - pad - sz.x, yy, sz.x + 4 * S, 20 * S), r, sSub, Txt);

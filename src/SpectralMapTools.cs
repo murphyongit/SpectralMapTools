@@ -1134,6 +1134,7 @@ namespace SpectralMapTools
             Row(ref cy, "SLOT", (p.slot + 1) + "/" + p.slots.Length + "  " + (s.used ? "<color=#3DFF9A>● saved</color>" : "<color=#8D96AB>○ empty</color>")
                 + "    <color=#8D96AB>timer</color> " + p.segTimer.ToString("0.000", IC) + (p.lastSplit >= 0 ? "  <color=#8D96AB>cp" + p.splitCount + "</color> " + p.lastSplit.ToString("0.000", IC) : ""));
             Row(ref cy, "TEETH", "<color=#FFD34D>" + p.teethCollected + "</color> / " + (p.teethReachable - 1) + " countable  <color=#8D96AB>(+1 bugged)</color>" + (p.spawnedTVs.Count > 0 ? "    <color=#8D96AB>spawned</color> " + p.spawnedTVs.Count : ""));
+            if (p.itemCount >= 0) Row(ref cy, "ITEMS", "<color=#FFD34D>" + p.itemCount + "</color> / 8" + (p.itemCount < 8 ? "    <color=#8D96AB>missing: " + MissingItems() + "</color>" : ""));
             if (p.showTriggers && p.inside.Count > 0)
             {
                 var sb = new StringBuilder(); foreach (var c in p.inside) if (c != null && c.isTrigger) sb.Append(c.gameObject.name).Append("  ");
@@ -1566,6 +1567,13 @@ namespace SpectralMapTools
             if (Button("Reset peak speed")) { p.peakH = p.peakTotal = 0; }
         }
 
+        string MissingItems()
+        {
+            var l = new List<string>();
+            for (int i = 0; i < 8; i++) if (!p.haveItem[i]) l.Add(Plugin.RunItemNames[i]);
+            return string.Join(", ", l.ToArray());
+        }
+
         void TabSpeedrun()
         {
             Section("NEW RUN");
@@ -1574,10 +1582,10 @@ namespace SpectralMapTools
             if (Button("Start a new run now", true)) p.StartNewRun();
             GUILayout.EndHorizontal();
             Section("IN-GAME TIMER");
-            Hint("In-game time leaves out loading screens (including the reload after pressing Q) and the pause menu. Real time is shown next to it. After a new run the timer starts the moment you move, and it stops when the 23rd tooth is collected. Each tooth is a split.");
+            Hint("In-game time leaves out loading screens (including the reload after pressing Q) and the pause menu. Real time is shown next to it. After a new run the timer starts the moment you move, and it stops once all 22 teeth and all 8 items are collected. Each tooth and item is a split.");
             p.showTimer = Switch(p.showTimer, "Show the timer (top right)");
             p.timerStartOnMove = Switch(p.timerStartOnMove, "Start on first movement (otherwise starts as soon as it's armed)");
-            p.timerStopAt23 = Switch(p.timerStopAt23, "Stop at 23 teeth");
+            p.timerStopAtEnd = Switch(p.timerStopAtEnd, "Stop when all 22 teeth and all 8 items are collected");
             GUILayout.BeginHorizontal();
             if (Button("Start timer now")) p.StartTimer();
             if (Button("Reset timer")) { p.ResetTimer(); p.timerArmed = p.timerStartOnMove; }
