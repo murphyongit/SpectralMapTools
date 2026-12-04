@@ -12,5 +12,5 @@ dotnet "$CSC" -nologo -nostdlib -noconfig -langversion:9 -optimize -target:libra
   $(for f in mscorlib netstandard System System.Core UnityEngine UnityEngine.CoreModule UnityEngine.PhysicsModule \
      UnityEngine.IMGUIModule UnityEngine.TextRenderingModule UnityEngine.InputLegacyModule UnityEngine.SharedInternalsModule \
      Unity.InputSystem Assembly-CSharp 0Harmony; do echo -n "-r:$REFS/$f.dll "; done) \
-  src/*.cs
+  $(ls src/*.cs | grep -v SMLoader.cs)
 echo "Built out/SMLoader.dll and out/SpectralMapTools.dll"
