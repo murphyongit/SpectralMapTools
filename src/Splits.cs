@@ -75,7 +75,7 @@ item:sponge = Fungal Sponge
                 }
             }
             catch (Exception ex) { Debug.LogError("[SMT] splits: " + ex); }
-            LoadPb();
+            LoadPb(); LoadGoldsAndStats();
         }
 
         void LoadPb()
@@ -133,13 +133,13 @@ item:sponge = Fungal Sponge
         void UpdateRouteSplits()
         {
             if (!timerRunning) return;
-            foreach (var s in route) if (s.time < 0 && SplitDone(s)) s.time = igt;
+            for (int i = 0; i < route.Count; i++) { var s = route[i]; if (s.time < 0 && SplitDone(s)) { s.time = igt; OnSplitReached(i); } }
         }
 
         // the run ended: keep it as the PB if it's the fastest finished one
         void OnRunFinished()
         {
-            if (pbTotal < 0 || igt < pbTotal) { SavePb(); Say("New personal best · " + Fmt(igt)); }
+            if (pbTotal < 0 || igt < pbTotal) { SavePb(); KeepPbPractice(); Say("New personal best · " + Fmt(igt)); }
         }
 
         public int CurrentSplit() { for (int i = 0; i < route.Count; i++) if (route[i].time < 0) return i; return route.Count; }
@@ -164,6 +164,7 @@ item:sponge = Fungal Sponge
                 {
                     right = Plugin.Fmt(s.time);
                     if (s.pb >= 0) { float d = s.time - s.pb; right = (d <= 0 ? "-" : "+") + Plugin.Fmt(Mathf.Abs(d)) + "  " + right; rc = d <= 0 ? Hex(0x46D18A) : Hex(0xE5534B); }
+                    if (p.IsGold(i)) rc = Hex(0xF2C14E);
                 }
                 else right = s.pb >= 0 ? Plugin.Fmt(s.pb) : "-";
                 var sz = Size(right, sSub); Text(new Rect(x + W - pad - sz.x, yy, sz.x + 4 * S, 20 * S), right, sSub, s.time >= 0 ? rc : Sub);

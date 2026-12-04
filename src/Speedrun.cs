@@ -96,7 +96,7 @@ namespace SpectralMapTools
                 if (lm != null) mLoadScene.Invoke(lm, new object[] { SceneManager.GetActiveScene().name });
                 else SceneManager.LoadScene(SceneManager.GetActiveScene().name);
                 if (speedrunMode && !timerFinished) { PathEvent("reset"); WriteRunSummary(timerRunning ? "reset before the end" : "reset before starting"); }
-                ResetTimer(); timerArmed = true;
+                ResetTimer(); timerArmed = true; if (liveSplitOn) LsOnReset(); OnAttemptStarted();
                 EnterSpeedrunMode(slot);
                 bestTotal = 0; begsplatState = 0;
                 Say("Speedrun mode · fresh save in slot " + (slot + 1) + ", all of the tool's features off" + (timerStartOnMove ? " · timer starts when you move" : ""));
@@ -124,7 +124,7 @@ namespace SpectralMapTools
         }
 
         public void ResetTimer() { igt = rta = 0f; timerRunning = timerFinished = false; timerArmed = false; splits.Clear(); lastTeeth = -1; lastItems = -1; ResetRouteSplits(); }
-        public void StartTimer() { timerRunning = true; timerArmed = false; timerFinished = false; }
+        public void StartTimer() { timerRunning = true; timerArmed = false; timerFinished = false; if (liveSplitOn) LsOnStart(); }
 
         void Say(string s) { speedrunMsg = s; speedrunMsgUntil = Time.unscaledTime + 4f; }
 
@@ -132,6 +132,7 @@ namespace SpectralMapTools
         void UpdateSpeedrun()
         {
             ResolveSpeedrun();
+            UpdatePendingSnapshot();
             if (!splitsLoaded) { splitsLoaded = true; LoadSplits(); }
             if (Pressed(kNewRun) && !showMenu) NewRunPressed();
             if (!speedrunMode && Pressed(kTimerReset) && !showMenu) { ResetTimer(); timerArmed = timerStartOnMove; Say(timerStartOnMove ? "Timer reset · starts when you move" : "Timer reset"); }
@@ -140,6 +141,7 @@ namespace SpectralMapTools
             bool paused = Time.timeScale == 0f;
             bool inGame = InGame();
             if (speedrunMode) SpeedrunModeTick(loading, paused, inGame);
+            LsTick();
             if (timerArmed && !loading && !paused && inGame)
             {
                 bool moved = !timerStartOnMove;
@@ -175,7 +177,7 @@ namespace SpectralMapTools
             UpdateRouteSplits();
             bool allSplits = route.Count > 0 && CurrentSplit() >= route.Count;
             if (timerStopAtEnd && timerRunning && ((t >= TeethGoal && it >= ItemsGoal) || allSplits))
-            { timerRunning = false; timerFinished = true; Say("Done · " + Fmt(igt)); OnRunFinished(); if (speedrunMode) { PathEvent("finish"); WriteRunSummary("finished"); ClosePath(); } }
+            { timerRunning = false; timerFinished = true; Say("Done · " + Fmt(igt)); if (speedrunMode) { PathEvent("finish"); WriteRunSummary("finished"); ClosePath(); } OnRunFinished(); }
         }
 
         public static string Fmt(float s)
@@ -191,9 +193,10 @@ namespace SpectralMapTools
         {
             float W = 330 * S, pad = 14 * S, x = Screen.width - W - 18 * S, y = (p.showScoreTotal && (p.comboActive || p.bestTotal > 0) ? 132 : 18) * S;
             int rows = Mathf.Min(8, Mathf.Max(1, p.route.Count));
-            float H = (84 + rows * 18 + (p.pbTotal >= 0 ? 18 : 0) + (p.speedrunMode ? 20 : 0)) * S;
+            float sob = p.SumOfBest();
+            float H = (84 + rows * 18 + (p.pbTotal >= 0 || sob >= 0 ? 18 : 0) + (p.speedrunMode ? 20 : 0)) * S;
             Box(new Rect(x, y, W, H), new Color(0.05f, 0.06f, 0.09f, 0.82f), round16);
-            string head = (p.speedrunMode ? "SPEEDRUN · " : "") + (p.timerFinished ? "FINISHED" : p.timerRunning ? "IN-GAME TIME" : p.timerArmed ? "READY · MOVE TO START" : "IN-GAME TIME");
+            string head = (p.speedrunMode ? "SPEEDRUN " + p.runId + " · " : "") + (p.timerFinished ? "FINISHED" : p.timerRunning ? "IN-GAME TIME" : p.timerArmed ? "READY · MOVE TO START" : "IN-GAME TIME");
             Text(new Rect(x + pad, y + pad - 4 * S, W, 20 * S), head, sSub, Sub);
             Color c = p.timerFinished ? Hex(0xF2C14E) : p.timerRunning ? Hex(0x46D18A) : Txt;
             Text(new Rect(x + pad, y + pad + 12 * S, W, 30 * S), Plugin.Fmt(p.igt), sTitle, c);
@@ -207,7 +210,11 @@ namespace SpectralMapTools
                 string vs = p.RunVerified ? "✓ no modifications active" : "✗ not verified: " + (p.violations.Count > 0 ? "cheat used" : !p.gameFilesOk ? "game files" : "other mods");
                 Text(new Rect(x + pad, fy, W, 20 * S), vs, sSub, p.RunVerified ? Hex(0x46D18A) : Hex(0xE5534B)); fy -= 18 * S;
             }
-            if (p.pbTotal >= 0) { string pbs = "personal best " + Plugin.Fmt(p.pbTotal); Text(new Rect(x + pad, fy, W, 20 * S), pbs, sSub, Sub); }
+            if (p.pbTotal >= 0 || sob >= 0)
+            {
+                string pbs = (p.pbTotal >= 0 ? "PB " + Plugin.Fmt(p.pbTotal) : "") + (sob >= 0 ? (p.pbTotal >= 0 ? "   ·   " : "") + "sum of best " + Plugin.Fmt(sob) : "");
+                Text(new Rect(x + pad, fy, W, 20 * S), pbs, sSub, Sub);
+            }
         }
 
         void DrawSpeedrunMsg()

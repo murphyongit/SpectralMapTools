@@ -48,6 +48,7 @@ namespace SpectralMapTools
             if (showMenu) SetMenu(false);
             speedrunMode = true;
             violations.Clear(); pausedTime = loadTime = menuTime = topSpeed = distance = 0f; pauses = quits = reloads = 0; haveLastPos = false; splitsLogged = 0;
+            NewRunId();
             CheckIntegrity();
             OpenRunRecord(slot);
         }
@@ -184,7 +185,9 @@ namespace SpectralMapTools
                 string st = state ?? (timerFinished ? "finished" : timerRunning ? "in progress" : "not started");
                 sb.AppendLine("SPECTRAL MAP DEMO · SPEEDRUN RECORD");
                 sb.AppendLine("Recorded by Spectral Map Tools " + ModVersion + " in speedrun mode (all of the tool's features off; only timer, splits and speed shown)");
+                sb.AppendLine("Run ID: " + runId + "   (shown on screen in the timer window during the run)");
                 sb.AppendLine("Run started: " + runStamp.Replace('_', ' ') + "   state: " + st);
+                sb.AppendLine("Extras shown on screen: " + ExtrasList());
                 sb.AppendLine("Game: " + Application.productName + " " + Application.version + " · Unity " + Application.unityVersion);
                 sb.AppendLine("Start: brand-new save in save slot " + (runSlot + 1) + " (all progress files wiped, spawned objects removed)");
                 sb.AppendLine();
@@ -201,11 +204,15 @@ namespace SpectralMapTools
                 sb.AppendLine(string.Format(IC, "  Paused: {0} times, {1}   Loading: {2}   Main menu: {3} ({4} quit-outs)   Level reloads (deaths/Q): {5}", pauses, Fmt(pausedTime), Fmt(loadTime), Fmt(menuTime), quits, reloads));
                 sb.AppendLine(string.Format(IC, "  Top speed {0:0.0} u/s · distance travelled {1:0} u · teeth {2}/{3} · items {4}/{5}", topSpeed, distance, Mathf.Max(0, teethNow), TeethGoal, Mathf.Max(0, itemCount), ItemsGoal));
                 sb.AppendLine();
-                sb.AppendLine("SPLITS (in-game time · segment · personal best at the time)");
+                float sob = SumOfBest();
+                sb.AppendLine("  Attempt " + attempts + (sob >= 0 ? " · sum of best " + Fmt(sob) : ""));
+                sb.AppendLine();
+                sb.AppendLine("SPLITS (in-game time · segment · personal best at the time · * = best segment ever)");
                 float prev = 0f; int n = 0;
                 foreach (var s in route.Where(x => x.time >= 0).OrderBy(x => x.time))
                 {
-                    n++; sb.AppendLine(string.Format(IC, "  {0,2}. {1,-34} {2,10}   +{3,-9} {4}", n, s.name, Fmt(s.time), Fmt(s.time - prev), s.pb >= 0 ? "pb " + Fmt(s.pb) : "")); prev = s.time;
+                    n++; int ri = route.IndexOf(s);
+                    sb.AppendLine(string.Format(IC, "  {0,2}. {1,-34} {2,10}   +{3,-9} {4}{5}", n, s.name, Fmt(s.time), Fmt(s.time - prev), s.pb >= 0 ? "pb " + Fmt(s.pb) : "", IsGold(ri) ? "  *" : "")); prev = s.time;
                 }
                 foreach (var s in route.Where(x => x.time < 0)) sb.AppendLine("   -  " + s.name + "  (not reached)");
                 sb.AppendLine();
@@ -221,8 +228,10 @@ namespace SpectralMapTools
         // the only things drawn in speedrun mode
         void DrawSpeedrunScreen()
         {
+            if (p.runShowCombo) DrawScoreTotal();
             DrawTimer();
             DrawSpeedCenter();
+            if (p.runShowInputs) DrawInputDisplay();
             DrawSpeedrunMsg();
             if (p.showMenu) DrawSpeedrunMenu();
         }

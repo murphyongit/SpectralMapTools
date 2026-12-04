@@ -579,6 +579,8 @@ namespace SpectralMapTools
                 if (hv.sqrMagnitude > 0.04f) world.Arrow(p, p + hv * 0.12f, Ui.Hex(0x47D7FF), 1.6f);
                 if (Mathf.Abs(v.y) > 0.2f) world.Arrow(p, p + Vector3.up * v.y * 0.12f, Ui.Hex(0xFF6BE6), 1.3f);
             }
+            try { DrawPracticeWorld(cam); } catch { }
+            try { DrawTrainersWorld(cam); } catch { }
         }
 
         void RespawnMarker(Vector3 p, Vector3 fwd, Color c, float w)
@@ -829,7 +831,7 @@ namespace SpectralMapTools
         bool winPlaced;
         int tab;
         Vector2 scroll;
-        static readonly string[] tabs = { "Movement", "Save states", "Spawn", "Teeth", "Visualize", "HUD", "Speedrun", "Keys" };
+        static readonly string[] tabs = { "Movement", "Save states", "Spawn", "Teeth", "Visualize", "HUD", "Speedrun", "Practice", "Trainers", "Keys" };
 
         public Ui(Plugin plugin) { p = plugin; }
 
@@ -981,12 +983,13 @@ namespace SpectralMapTools
             GUI.depth = -1000;
             if (p.speedrunMode) { DrawSpeedrunScreen(); return; }
 
-            if ((p.showLabels && p.showTriggers) || (p.showTeeth && p.showTeethLabels)) DrawLabels();
+            if ((p.showLabels && p.showTriggers) || (p.showTeeth && p.showTeethLabels) || p.showRouteLine || p.showGhost) DrawLabels();
             if (p.showHud) DrawHud();
             if (p.showEnemyBar) DrawEnemyBar();
             if (p.showRangeCheck && !p.showMenu) DrawRangeBadge();
             if (p.showScoreTotal) DrawScoreTotal();
             if (p.showTimer) DrawTimer();
+            if (!p.showMenu) DrawTrainerHud();
             DrawSpeedrunMsg();
             DrawToast();
             if (p.showMenu) DrawMenu();
@@ -1306,7 +1309,9 @@ namespace SpectralMapTools
                 case 4: TabVisualize(); break;
                 case 5: TabHud(); break;
                 case 6: TabSpeedrun(); break;
-                case 7: TabKeys(); break;
+                case 7: TabPractice(); break;
+                case 8: TabTrainers(); break;
+                case 9: TabKeys(); break;
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
@@ -1582,6 +1587,31 @@ namespace SpectralMapTools
             return string.Join(", ", l.ToArray());
         }
 
+        void TabPractice()
+        {
+            Section("SEGMENT PRACTICE");
+            Hint("Every run in speedrun mode saves your full progress at each split: teeth, items, doors, dialogue, journal, checkpoint, your position, speed, view, meter and health. Load one to practise from that point exactly as it was mid-run. The timer and splits continue from that split, and the timer starts when you move. Loading replaces the progress in the save slot you're on.");
+            foreach (var which in new[] { "pb", "latest" })
+            {
+                var list = p.SnapshotList(which);
+                GUILayout.Label(which == "pb" ? "From your personal best:" : "From your latest run:", sSub);
+                if (list.Count == 0) { Hint(which == "pb" ? "No PB snapshots yet: finish a run in speedrun mode." : "None yet: do a run in speedrun mode (F11 twice)."); continue; }
+                foreach (var e in list)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(System.IO.Path.GetFileName(e[0]) + ". " + e[1] + "   (" + Plugin.Fmt(float.Parse(e[2], System.Globalization.CultureInfo.InvariantCulture)) + ")", sSub);
+                    if (Button("Load")) p.LoadSnapshot(e[0]);
+                    GUILayout.EndHorizontal();
+                }
+            }
+            Section("PB GHOST");
+            p.showGhost = Switch(p.showGhost, "Show a ghost of your PB run while the timer runs");
+            Hint(p.HasGhost ? "Ghost loaded from your PB's path. It follows the timer, so in segment practice it's where your PB was at that time." : "No PB path yet: finish a run in speedrun mode.");
+            Section("ROUTE IN THE GAME");
+            p.showRouteLine = Switch(p.showRouteLine, "Draw the route line and stops (next stop in yellow)");
+            Hint("The route comes from routeline.txt in the SpectralMapTools folder (your run's order). Blue = movement, orange = prop fling, purple = teleport.");
+        }
+
         void TabSpeedrun()
         {
             Section("NEW RUN");
@@ -1598,6 +1628,22 @@ namespace SpectralMapTools
             if (Button("Start timer now")) p.StartTimer();
             if (Button("Reset timer")) { p.ResetTimer(); p.timerArmed = p.timerStartOnMove; }
             GUILayout.EndHorizontal();
+            Section("LIVESPLIT");
+            Hint("Sends the in-game time and every split to LiveSplit, so you can use your own LiveSplit layout. In LiveSplit: right-click → Control → Start TCP Server (port 16834), make a split file with the same splits in the same order (see splits.txt), and compare against Game Time.");
+            bool ls = Switch(p.liveSplitOn, "Send to LiveSplit"); if (ls != p.liveSplitOn) { p.liveSplitOn = ls; p.liveSplitStatus = ls ? "connecting" : "off"; }
+            if (p.liveSplitOn) Hint("Status: " + p.liveSplitStatus);
+            Section("SHOWN DURING A RUN (OPTIONAL)");
+            Hint("Speedrun mode only shows the timer/splits and your speed. These can be added; whatever is on is listed in the run record.");
+            p.runShowInputs = Switch(p.runShowInputs, "Input display (WASD, jump, mouse, pause)");
+            p.runShowCombo = Switch(p.runShowCombo, "Begsplat combo total");
+            Section("STATS");
+            float sob = p.SumOfBest();
+            Hint("Attempts: " + p.attempts + (sob >= 0 ? "   ·   sum of best: " + Plugin.Fmt(sob) : "   ·   sum of best: needs one time for every split"));
+            for (int i = 0; i < p.route.Count; i++)
+            {
+                var rs = p.route[i]; int rc; p.reachedCount.TryGetValue(Plugin.SplitKey(rs), out rc); float g; bool hg = p.golds.TryGetValue(Plugin.SplitKey(rs), out g);
+                GUILayout.Label((i + 1) + ". " + rs.name + "   reached " + rc + "/" + p.attempts + (hg ? "   best segment " + Plugin.Fmt(g) : ""), sSub);
+            }
             Section("ROUTE SPLITS");
             Hint("Splits follow the route map's order (" + p.route.Count + " splits: 22 teeth + 8 items). A split is timed the moment it happens, even out of order. Edit the order in SpectralMapTools\\splits.txt in the game folder (open it with Notepad), then press Reload. Your fastest finished run is kept as the personal best and every split shows how far ahead (green) or behind (red) you are.");
             GUILayout.BeginHorizontal();
@@ -1697,6 +1743,7 @@ namespace SpectralMapTools
             P(h, typeof(MagicManagement), "Drain", "DrainPrefix", null);
             P(h, typeof(HP), "Damage", "DamagePrefix", null);
             try { EnemyBarHooks.Apply(h); } catch (Exception e) { Log("Enemy bar hook failed: " + e.Message); }
+            try { TrainerHooks.Apply(h); } catch (Exception e) { Log("Trick feed hook failed: " + e.Message); }
             try { WatchdogHooks.Apply(h); } catch (Exception e) { Log("Watchdog hook failed: " + e.Message); }
             P(h, typeof(CheckpointManager), "SaveCurrentCheckpoint", "SaveCpPrefix", "SaveCpPostfix");
             foreach (var t in new[] { typeof(AudioManager), typeof(CursorManager), typeof(CheckpointManager), typeof(EventManager), typeof(DeathManager), typeof(FeedManager) })
