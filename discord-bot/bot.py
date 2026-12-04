@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = json.load(open(os.path.join(HERE, "config.json"), encoding="utf-8"))
 DATA_PATH = os.path.join(HERE, "data.json")
 GUILD = discord.Object(id=int(CONFIG["guild_id"]))
-CATEGORIES = CONFIG.get("categories", ["All Teeth + Items"])
+CATEGORIES = CONFIG.get("categories", ["100%", "Teeth%", "Bodybag%"])
 VERIFIER_ROLE = CONFIG.get("verifier_role", "Run Verifier")
 RUNNER_ROLE = CONFIG.get("runner_role", "Runner")
 WR_ROLE = CONFIG.get("wr_role", "World Record")
@@ -263,6 +263,8 @@ async def queue_submission(interaction, category, video, text, filename, notes):
     if not VIDEO_RE.match(video):
         return "The video has to be a link (YouTube, Twitch, etc.)."
     r = parse_record(text)
+    if r.get("category") and r["category"] != category:
+        return f"This run was done as **{r['category']}** (set in the mod's Speedrun tab), not {category}. Submit it under {r['category']}."
     if not r["ok"]:
         return "This record can't be submitted:\n" + "\n".join("• " + p for p in r["problems"])
     if any(s["record"].get("run_id") == r["run_id"] and s["status"] != "rejected" for s in DATA["submissions"].values()):
@@ -338,7 +340,7 @@ async def link(interaction: discord.Interaction, new_key: bool = False):
 
 def pb_embed(member_id, r, old_pb, verified):
     imp = f" (−{fmt_time(old_pb - r['igt'])})" if old_pb and old_pb > r["igt"] else (" · first finished run" if not old_pb else "")
-    e = discord.Embed(title=f"New PB · {fmt_time(r['igt'])}{imp}", colour=discord.Colour.gold() if verified else discord.Colour.orange())
+    e = discord.Embed(title=f"New {r.get('category', '100%')} PB · {fmt_time(r['igt'])}{imp}", colour=discord.Colour.gold() if verified else discord.Colour.orange())
     e.description = f"<@{member_id}>" + ("" if verified else "\n⚠️ Not a verified run: " + "; ".join(r["problems"])[:300])
     e.add_field(name="In-game time", value=fmt_time(r["igt"]))
     if r.get("rta"):
@@ -383,7 +385,6 @@ class PbSubmitButton(discord.ui.DynamicItem[discord.ui.Button], template=r"smr:p
 
 class PbSubmitModal(discord.ui.Modal, title="Submit this PB"):
     video = discord.ui.TextInput(label="Link to the full run video", placeholder="https://youtu.be/...", max_length=300)
-    category = discord.ui.TextInput(label="Category", default=CATEGORIES[0], max_length=100)
     notes = discord.ui.TextInput(label="Notes for the verifiers (optional)", style=discord.TextStyle.paragraph, required=False, max_length=800)
 
     def __init__(self, pid):
@@ -392,9 +393,9 @@ class PbSubmitModal(discord.ui.Modal, title="Submit this PB"):
 
     async def on_submit(self, interaction):
         pb = DATA["pbs"][self.pid]
-        cat = next((c for c in CATEGORIES if c.lower() == str(self.category).strip().lower()), None)
-        if not cat:
-            return await interaction.response.send_message(f"Unknown category. Choose one of: {', '.join(CATEGORIES)}", ephemeral=True)
+        cat = pb["record"].get("category") or CATEGORIES[0]
+        if cat not in CATEGORIES:
+            return await interaction.response.send_message(f"The {cat} category isn't on the boards.", ephemeral=True)
         msg = await queue_submission(interaction, cat, str(self.video).strip(), pb["record_text"], f"run_{pb['record']['run_id']}.txt", str(self.notes) or None)
         await interaction.response.send_message(msg, ephemeral=True)
 

@@ -15,7 +15,7 @@ namespace SpectralMapTools
     public partial class Plugin
     {
         static readonly CultureInfo PIC = CultureInfo.InvariantCulture;
-        static string PracticeDir { get { return Path.Combine(Bootstrap.Dir, "practice"); } }
+        static string PracticeDir { get { return Path.Combine(Bootstrap.Dir, "practice" + Suffix); } }
 
         // ---------- snapshots ----------
         void OnSplitSnapshot(int i) { SaveSegment("latest", "Split", route[i].name); }

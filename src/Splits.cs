@@ -17,8 +17,8 @@ namespace SpectralMapTools
     {
         public List<RouteSplit> route = new List<RouteSplit>();
         public float pbTotal = -1f;
-        static string SplitsPath { get { return Path.Combine(Bootstrap.Dir, "splits.txt"); } }
-        static string PbPath { get { return Path.Combine(Bootstrap.Dir, "pb.txt"); } }
+        static string SplitsPath { get { return Path.Combine(Bootstrap.Dir, "splits" + Suffix + ".txt"); } }
+        static string PbPath { get { return Path.Combine(Bootstrap.Dir, "pb" + Suffix + ".txt"); } }
 
         // the route from Murphy's 19:47.7 run (4 Dec 2026): 22 teeth and the 8 items
         const string DefaultSplits =
@@ -64,7 +64,7 @@ item:sponge = Fungal Sponge
             route.Clear();
             try
             {
-                if (!File.Exists(SplitsPath)) File.WriteAllText(SplitsPath, DefaultSplits);
+                if (!File.Exists(SplitsPath)) File.WriteAllText(SplitsPath, DefaultSplitsFor(category));
                 foreach (var raw in File.ReadAllLines(SplitsPath))
                 {
                     var line = raw.Trim(); if (line.Length == 0 || line.StartsWith("#")) continue;

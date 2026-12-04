@@ -62,8 +62,8 @@ namespace SpectralMapTools
         public readonly Dictionary<string, float> golds = new Dictionary<string, float>();
         public readonly Dictionary<string, int> reachedCount = new Dictionary<string, int>();
         public int attempts;
-        static string GoldsPath { get { return Path.Combine(Bootstrap.Dir, "golds.txt"); } }
-        static string StatsPath { get { return Path.Combine(Bootstrap.Dir, "stats.txt"); } }
+        static string GoldsPath { get { return Path.Combine(Bootstrap.Dir, "golds" + Suffix + ".txt"); } }
+        static string StatsPath { get { return Path.Combine(Bootstrap.Dir, "stats" + Suffix + ".txt"); } }
         public static string SplitKey(RouteSplit s) { return s.kind + ":" + s.id; }
 
         void LoadGoldsAndStats()

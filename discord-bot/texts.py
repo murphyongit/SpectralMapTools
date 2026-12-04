@@ -6,12 +6,15 @@ RULES = """# Rules
 2. Keep channels on topic: clips in <#CLIPS>, tool problems in <#TOOL_HELP>.
 3. No cheating, ever. Submitting a modified run means a ban from the boards.
 
-**Category: All Teeth + Items**
-Collect all **22 teeth** and all **8 items** (seed, spectral flame, slime hook, sponge, lichen, mold midi, bezoar, homunculus). The timer stops by itself when the last one is collected.
+**Categories**
+• **100%**: all **22 teeth** and all **8 body bag items** (seed, spectral flame, slime hook, sponge, lichen, mold midi, bezoar, homunculus)
+• **Teeth%**: all **22 teeth**
+• **Bodybag%**: all **8 body bag items**
+Pick the category in the mod (menu **F1** → Speedrun tab) before you start. The timer stops by itself when the category is complete. There's no Any% yet: the demo has no ending.
 
 **Timing and runs**
 1. Runs are timed in **in-game time** from Spectral Map Tools' speedrun mode. Loading screens, the main menu and the pause menu don't count.
-2. Start every run with **F11 twice**. That makes a fresh save, turns every cheat and overlay off, and starts the run record. The timer starts when you first move.
+2. Choose the category in the mod, then start every run with **F11 twice**. That makes a fresh save, turns every cheat and overlay off, and starts the run record. The timer starts when you first move.
 3. Allowed on screen: the speedrun timer/splits window and the speed readout. The input display and the Begsplat combo total are allowed too (they're listed in your record). Nothing else.
 4. Pausing (also during prop flings), pressing Q and quitting to the main menu are all allowed.
 5. No other mods, no edited game files, no outside tools that change the game. The run record checks the game files and loaded mods.

@@ -47,7 +47,7 @@ Make a folder called `resources` inside the bot folder and put the files to shar
 
 ## Changing things
 - **Rules, welcome and submission texts**: edit `texts.py` in Notepad, restart the bot, run /setup.
-- **Categories**: edit the `categories` list in `config.json`, e.g. `["All Teeth + Items", "All Teeth"]`, then restart the bot.
+- **Categories**: edit the `categories` list in `config.json`, they start as `["100%", "Teeth%", "Bodybag%"]` (add "Any%" when the full game is out), then restart the bot.
 - Runs and the leaderboard are stored in `data.json` in the bot folder: back it up now and then.
 
 ## How a submission works

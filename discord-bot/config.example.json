@@ -1,7 +1,7 @@
 {
   "token": "PASTE-YOUR-BOT-TOKEN-HERE",
   "guild_id": "1578426972789543014",
-  "categories": ["All Teeth + Items"],
+  "categories": ["100%", "Teeth%", "Bodybag%"],
   "verifier_role": "Run Verifier",
   "runner_role": "Runner",
   "wr_role": "World Record"

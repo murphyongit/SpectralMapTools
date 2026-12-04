@@ -61,7 +61,7 @@ namespace SpectralMapTools
             string record;
             try { record = File.ReadAllText(runSummaryPath); } catch { return; }
             string fileName = Path.GetFileName(runSummaryPath), hook = dkWebhook, user = dkUser, secret = dkSecret;
-            string summary = "New PB: " + Fmt(time) + (oldPb > 0 ? " (−" + Fmt(oldPb - time) + ")" : "") + " · waiting for the bot to check it";
+            string summary = "New " + CategoryName + " PB: " + Fmt(time) + (oldPb > 0 ? " (−" + Fmt(oldPb - time) + ")" : "") + " · waiting for the bot to check it";
             discordStatus = "Posting your PB to Discord…";
             new Thread(() => SendPb(hook, user, secret, record, fileName, summary, oldPb)) { IsBackground = true }.Start();
         }

@@ -19,7 +19,7 @@ namespace SpectralMapTools
     //  - a record of the run is written to SpectralMapTools\runs\ (a summary moderators can check, plus your path)
     public partial class Plugin
     {
-        public const string ModVersion = "1.8.1";
+        public const string ModVersion = "1.9.0";
         // SHA-256 of the demo's own Assembly-CSharp.dll (the game's code), so the record can show the game files are untouched
         const string VanillaGameHash = "03e6b68a95c00cc2a8364e6146e025a9d86b37bea2995508a1baf6fb2dca3654";
 
@@ -186,6 +186,7 @@ namespace SpectralMapTools
                 sb.AppendLine("SPECTRAL MAP DEMO · SPEEDRUN RECORD");
                 sb.AppendLine("Recorded by Spectral Map Tools " + ModVersion + " in speedrun mode (all of the tool's features off; only timer, splits and speed shown)");
                 sb.AppendLine("Run ID: " + runId + "   (shown on screen in the timer window during the run)");
+                sb.AppendLine("Category: " + CategoryName);
                 sb.AppendLine("Run started: " + runStamp.Replace('_', ' ') + "   state: " + st);
                 sb.AppendLine("Extras shown on screen: " + ExtrasList());
                 sb.AppendLine("Game: " + Application.productName + " " + Application.version + " · Unity " + Application.unityVersion);

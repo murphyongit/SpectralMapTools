@@ -177,7 +177,7 @@ namespace SpectralMapTools
             }
             UpdateRouteSplits();
             bool allSplits = route.Count > 0 && CurrentSplit() >= route.Count;
-            if (timerStopAtEnd && timerRunning && ((t >= TeethGoal && it >= ItemsGoal) || allSplits))
+            if (timerStopAtEnd && timerRunning && (CategoryDone(t, it) || allSplits))
             { timerRunning = false; timerFinished = true; Say("Done · " + Fmt(igt)); if (speedrunMode) { PathEvent("finish"); WriteRunSummary("finished"); ClosePath(); } OnRunFinished(); }
         }
 
@@ -203,7 +203,7 @@ namespace SpectralMapTools
             Text(new Rect(x + pad, y + pad + 12 * S, W, 30 * S), Plugin.Fmt(p.igt), sTitle, c);
             string rt = "real " + Plugin.Fmt(p.rta); var rs = Size(rt, sSub);
             Text(new Rect(x + W - pad - rs.x, y + pad - 4 * S, rs.x + 4 * S, 20 * S), rt, sSub, Sub);
-            Text(new Rect(x + pad, y + pad + 44 * S, W, 20 * S), "teeth " + Mathf.Max(0, p.teethNow) + " / " + Plugin.TeethGoal + "   ·   items " + Mathf.Max(0, p.itemCount) + " / " + Plugin.ItemsGoal, sSub, Sub);
+            Text(new Rect(x + pad, y + pad + 44 * S, W, 20 * S), p.ProgressText(), sSub, Sub);
             if (p.route.Count > 0) DrawRouteSplits(x, y + pad + 66 * S, W, pad, rows);
             float fy = y + H - pad - 14 * S;
             if (p.speedrunMode)

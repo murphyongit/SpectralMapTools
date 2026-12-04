@@ -30,6 +30,7 @@ def parse_record(text):
         return m.group(1).strip() if m else default
     r["mod_version"] = grab(r"Recorded by Spectral Map Tools (\S+)")
     r["run_id"] = grab(r"^Run ID: (\S+)")
+    r["category"] = grab(r"^Category: (.+)$", "100%")
     r["started"] = grab(r"^Run started: (.+?)\s{2,}state:")
     r["state"] = grab(r"state: (.+)$")
     r["game"] = grab(r"^Game: (.+)$")
@@ -63,8 +64,10 @@ def parse_record(text):
         r["problems"].append("The record isn't marked VERIFIED.")
     for b in bad:
         r["problems"].append(b)
-    if r.get("teeth") is not None and (r["teeth"] < r["teeth_goal"] or r["items"] < r["items_goal"]):
-        r["warnings"].append(f"Only {r['teeth']}/{r['teeth_goal']} teeth and {r['items']}/{r['items_goal']} items.")
+    if r.get("teeth") is not None:
+        need_teeth, need_items = r["category"] != "Bodybag%", r["category"] != "Teeth%"
+        if (need_teeth and r["teeth"] < r["teeth_goal"]) or (need_items and r["items"] < r["items_goal"]):
+            r["problems"].append(f"Not complete for {r['category']}: {r['teeth']}/{r['teeth_goal']} teeth, {r['items']}/{r['items_goal']} items.")
     if r["extras"] and r["extras"] != "none":
         r["warnings"].append(f"Extras shown on screen: {r['extras']}.")
     if r["igt"] is None:

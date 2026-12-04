@@ -99,6 +99,7 @@ namespace SpectralMapTools
             kZoom = BindKey("Zoom (hold)", "Zoom", "C");
             kBackfaces = BindKey("Passable-surface scanner", "BackfaceScanner", "");
             kNewRun = BindKey("New run (fresh save, press twice)", "NewRun", "F11");
+            InitCategory();
             InitDiscord();
             InitGhost();
             kTimerReset = BindKey("Reset timer", "TimerReset", "");
@@ -1614,6 +1615,14 @@ namespace SpectralMapTools
 
         void TabSpeedrun()
         {
+            Section("CATEGORY");
+            GUILayout.BeginHorizontal();
+            for (int i = 0; i < Plugin.CategoryNames.Length; i++) if (Button((p.category == i ? "● " : "") + Plugin.CategoryNames[i], p.category == i)) p.SetCategory(i);
+            GUILayout.EndHorizontal();
+            Hint(p.category == 0 ? "100%: all 22 teeth and all 8 body bag items. The timer stops when the last one is collected."
+               : p.category == 1 ? "Teeth%: all 22 teeth. The timer stops at the 22nd tooth."
+               : "Bodybag%: all 8 body bag items. The timer stops at the 8th item.");
+            Hint("Each category has its own splits, personal best, gold splits and practice points.");
             Section("NEW RUN");
             Hint("Starts speedrun mode: turns the save slot you're playing on into a brand-new save (all progress, teeth, doors, dialogue, journal and checkpoints wiped; your character's look is kept), removes every object you spawned with the mod, then reloads at spawn. The key asks for a second press so you can't do it by accident. A copy of the slot as it was goes to 'save backups/before last new run' each time.");
             GUILayout.BeginHorizontal();
@@ -1646,10 +1655,10 @@ namespace SpectralMapTools
                 GUILayout.Label((i + 1) + ". " + rs.name + "   reached " + rc + "/" + p.attempts + (hg ? "   best segment " + Plugin.Fmt(g) : ""), sSub);
             }
             Section("ROUTE SPLITS");
-            Hint("Splits follow the route map's order (" + p.route.Count + " splits: 22 teeth + 8 items). A split is timed the moment it happens, even out of order. Edit the order in SpectralMapTools\\splits.txt in the game folder (open it with Notepad), then press Reload. Your fastest finished run is kept as the personal best and every split shows how far ahead (green) or behind (red) you are.");
+            Hint("Splits follow the route map's order (" + p.route.Count + " splits: 22 teeth + 8 items). A split is timed the moment it happens, even out of order. Edit the order in SpectralMapTools\\splits.txt in the game folder (splits_teeth.txt for Teeth%, splits_bodybag.txt for Bodybag%) (open it with Notepad), then press Reload. Your fastest finished run is kept as the personal best and every split shows how far ahead (green) or behind (red) you are.");
             GUILayout.BeginHorizontal();
             if (Button("Reload splits")) p.LoadSplits();
-            if (Button("Clear personal best")) { try { System.IO.File.Delete(System.IO.Path.Combine(Bootstrap.Dir, "pb.txt")); } catch { } p.LoadSplits(); }
+            if (Button("Clear personal best")) p.ClearPb();
             GUILayout.EndHorizontal();
         }
 
