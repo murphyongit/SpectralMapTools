@@ -1297,7 +1297,9 @@ namespace SpectralMapTools
             float tx = pad, ty = pad + 50 * S;
             for (int i = 0; i < tabs.Length; i++)
             {
-                var sz = Size(tabs[i], sTab); var r = new Rect(tx, ty, sz.x + 26 * S, 34 * S);
+                var sz = Size(tabs[i], sTab);
+                if (tx + sz.x + 26 * S > W - pad && tx > pad) { tx = pad; ty += 40 * S; }   // wrap onto the next row
+                var r = new Rect(tx, ty, sz.x + 26 * S, 34 * S);
                 Box(r, i == tab ? Accent : Bg3, round10);
                 Text(r, tabs[i], sKey, i == tab ? Hex(0x0C0F16) : Txt);
                 if (GUI.Button(r, GUIContent.none, sInvisible)) { tab = i; scroll = Vector2.zero; }
