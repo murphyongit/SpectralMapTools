@@ -136,7 +136,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 </main>
 <section class="notes">
   <p><b>The model.</b> Every wall, floor and platform is the game's own collision geometry. The developer-built rooms and walls are the exact triangles. The big organic mold pieces (majormold, moldbase, the polluted shrooms) are kept in a separate 1.6 GB file, so for now they're drawn as their bounding shapes, in lighter see-through clay. Use <b>Cut away above</b> to slice off ceilings and look into interiors.</p>
-  <p><b>How the times are estimated.</b> Everything comes from the game itself. The level is an in-game physics scan (every floor, wall and mold exactly as the game's collision sees it, with your 0.5 × 2 u player capsule), doors are set as on a fresh save, and movement follows the player controller's code: air strafing builds bhop speed as √(8² + 225·t) up to your top speed; jumps are 8 u/s up with gravity 20 (1.6 u high) plus 0.25 s of coyote time, and a gap is only crossed if that arc clears it at a speed you could have built up. With the Spectral Flame you also get rocket jumps (jump + blast at your feet, about 21 u/s up), blast-boosted starts and wall climbs (about 3.5 u per shot, one bar of meter is about 35 u, then an on-beat reload); with the slime hook, grapple pulls to surfaces within 20 u. Bounce pads, the four ridable platforms, teleport doors and warps are included; after a teleport you drop to the floor below the exit. Prop flings fly the straight line over obstacles, need a fresh prop each time, and are only used where the leg is possible at all. Task times (Begsplat's score, the frame puzzle, the striker) are the sliders below.</p>
+  <p><b>How the times are estimated.</b> Everything comes from the game itself. The level is an in-game physics scan with your 0.5 × 2 u player capsule, and every step, jump arc, fall and grapple is also checked against the exact collision triangles, so no line passes through a wall, a roof or a ledge (thin walls like the back of Romo's house included). Doors are set as on a fresh save, and the warp beside the Hidden Toad is only used in the direction the game allows (temple → toad side). Movement follows the player controller's code: air strafing builds bhop speed as √(8² + 225·t) up to your top speed; jumps add 8 u/s up with gravity 20 (1.6 u high) plus 0.25 s of coyote time, and a gap is only crossed if that arc clears it at a speed you could have built up. With the Spectral Flame you get rocket jumps (jump, then blast at your feet: the blast pushes 16 × (1 − distance/4) u/s, so about 17 u/s up in total, roughly 7 u high), blast-boosted starts and wall climbs (about 3.5 u per shot, one bar of meter is about 35 u, then an on-beat reload); with the slime hook, grapple pulls to surfaces within 20 u. Bounce pads, the four ridable platforms, teleport doors and warps are included; after a teleport you drop to the floor below the exit. Prop flings follow the real throw arc and are only used where that arc misses every wall and ceiling; each one throws away its prop. Pressing Q kills you and reloads you at the last Fungal Shrine you saved at (spawn before your first save), and the route uses that whenever it's faster. Each NPC conversation you need counts as one mashed-through chat (3 s by default). Task times (Begsplat's score, the frame puzzle, the striker) are the sliders below.</p>
   <p><b>Unlock steps.</b> The Hidden Toad gives the slime grapple (talk to it twice). Romo's tooth needs you to talk to Romo, visit the other hive hut, then come back. The hidden hut needs the mold switch. The sky tooth needs the PurifyingMolds frame puzzle, which opens the well portal. To leave the sky, fall off the island and the out-of-bounds trigger drops you above Moldwood. Plasticine Membrane is included because it's reachable, even though the game counts it as Advanced Shroom Wall.</p>
 </section>
 <script type="module">
@@ -165,15 +165,15 @@ function zoneOf(p){
 
 // ===================== settings =====================
 const S = {bhop:38, bhop0:12, preSpeed:2, fling:120, flingSetup:2.5, flingMin:50, carry:false, climb:6, path:1.3, door:1.0, warp:0.3, pickup:0.3,
-  tStriker:35, tBozot:30, tBegsplat:60, tPuzzle:20, tToad:8, tSeed:8, tFlame:12, tSky:30, bhopPre:34, blastBoost:12, reload:2.5, plasticine:true, unlocks:true, haveGrapple:false, haveFlame:false, start:'spawn'};
+  tStriker:35, tBozot:30, tBegsplat:60, tPuzzle:20, chat:3, death:3, save:1, allowDeath:true, allowFling:true, tSky:30, tCap:12, tHidden:10, bhopPre:34, blastBoost:12, reload:2.5, plasticine:true, unlocks:true, haveGrapple:false, haveFlame:false, start:'spawn'};
 S.path = 1.05; S.bhop = 45;
-try { Object.assign(S, JSON.parse(localStorage.getItem('smroute3d5') || '{}')); } catch (e) {}
+try { Object.assign(S, JSON.parse(localStorage.getItem('smroute3d6') || '{}')); } catch (e) {}
 const SLIDERS = [
   ['Movement', [['bhopPre','Top bhop speed before the flame',15,60,1,'u/s'],['bhop','Top speed with the Spectral Flame (bhop + blast jumps)',15,70,1,'u/s'],['blastBoost','Speed from a blast at the start of a leg (flame)',0,16,1,'u/s'],['reload','On-beat reload time for a full bar',1,8,0.25,'s'],['fling','Prop fling speed',60,200,5,'u/s'],['flingSetup','Fling setup time',0.5,6,0.1,'s'],
     ['flingMin','Only fling legs longer than',10,200,5,'u'],['path','Extra path factor (strafe lines, small bumps)',1,1.6,0.05,'×']]],
-  ['Interactions', [['door','Teleport door use',0,3,0.1,'s'],['pickup','Tooth pickup',0,2,0.1,'s']]],
-  ['Challenge and task time', [['tToad','Get the slime grapple (Hidden Toad)',0,30,1,'s'],['tStriker','Kill the Gore Castle striker',0,90,1,'s'],['tBozot','Bozot speed challenge',0,180,5,'s'],
-    ['tBegsplat','Begsplat score challenge',0,300,5,'s'],['tPuzzle','PurifyingMolds frame puzzle',0,120,5,'s'],['tSky','Sky island climb to the Purify Well tooth (manual estimate)',5,120,1,'s']]],
+  ['Interactions', [['chat','Each NPC conversation you need (mashed through)',1,10,0.5,'s'],['door','Teleport door use',0,3,0.1,'s'],['pickup','Tooth pickup',0,2,0.1,'s'],['death','Press Q: die and reload at your last shrine',1,8,0.25,'s'],['save','Saving at a Fungal Shrine',0,4,0.25,'s']]],
+  ['Challenge and task time', [['tStriker','Kill the Gore Castle striker',0,90,1,'s'],['tBozot','Bozot speed challenge',0,180,5,'s'],
+    ['tBegsplat','Begsplat score challenge',0,300,5,'s'],['tPuzzle','PurifyingMolds frame puzzle',0,120,5,'s'],['tSky','Sky island climb to the Purify Well tooth (manual estimate)',5,120,1,'s'],['tCap','Advanced Shroom Wall: across the goo onto the giant shroom cap (manual estimate)',2,60,1,'s'],['tHidden','Hidden Path: along the path the mold switch raises, into the slime hut (manual estimate)',2,60,1,'s']]],
 ];
 function buildSettings(){
   let h = '';
@@ -185,6 +185,8 @@ function buildSettings(){
   h += `<h3>Options</h3>
   <label class="chk"><input type="checkbox" id="c_haveGrapple" ${S.haveGrapple?'checked':''}>Already have the slime grapple (skip the Hidden Toad)</label>
   <label class="chk"><input type="checkbox" id="c_haveFlame" ${S.haveFlame?'checked':''}>Already have the Spectral Flame (skip the Cartographer and Elder Fungus)</label>
+  <label class="chk"><input type="checkbox" id="c_allowDeath" ${S.allowDeath?'checked':''}>Use Q (die) to warp back to the last Fungal Shrine you saved at (spawn before your first save)</label>
+  <label class="chk"><input type="checkbox" id="c_allowFling" ${S.allowFling?'checked':''}>Allow prop flings (only along open-sky lines with nothing in the way)</label>
   <label class="chk"><input type="checkbox" id="c_carry" ${S.carry?'checked':''}>Experimental: re-grab the prop as you reach it, keeping it for the next fling (off: each fling throws the prop away, so every fling first picks up a fresh prop nearby)</label>
   <label class="chk"><input type="checkbox" id="c_plasticine" ${S.plasticine?'checked':''}>Include Plasticine Membrane (reachable, but doesn't count)</label>
   <label class="chk"><input type="checkbox" id="c_unlocks" ${S.unlocks?'checked':''}>Include unlock steps (world seed + Spectral Flame, Romo visits, mold switch, frame puzzle)</label>
@@ -197,7 +199,7 @@ function buildSettings(){
     if (t.type === 'range'){ S[t.dataset.k] = +t.value; $('o_' + t.dataset.k).textContent = t.value + ' ' + t.dataset.u; }
     else if (t.type === 'checkbox') S[t.id.slice(2)] = t.checked;
     else if (t.type === 'radio') S.start = t.value;
-    try { localStorage.setItem('smroute3d5', JSON.stringify(S)); } catch (e) {}
+    try { localStorage.setItem('smroute3d6', JSON.stringify(S)); } catch (e) {}
     queueSolve();
   });
 }
@@ -213,7 +215,10 @@ function nearestProp(p){
   return best;
 }
 // paths per ability state, built from the in-game physics scan: '000' no flame, '100' flame, '110' flame + grapple
-const PATHSETS = (DATA.paths && DATA.paths.states) || {}; const FLINGOK = new Set((DATA.paths && DATA.paths.flingok) || []); const REACH = (DATA.paths && DATA.paths.reach) || {};
+const PATHSETS = (DATA.paths && DATA.paths.states) || {}; const PASSES = (DATA.paths && DATA.paths.passes) || {};
+const MANUAL = (DATA.paths && DATA.paths.manual) || {}; const MANUAL_T = {'t:AdvancedShroomWall': 'tCap', 't:HiddenPathSlimeShroom': 'tHidden'};
+const CHATS = {Seed: 2, Flame: 1, TalkRomo: 1, VisitHut: 1};   // conversations you have to mash through
+const FLINGOK = new Set((DATA.paths && DATA.paths.flingok) || []); const REACH = (DATA.paths && DATA.paths.reach) || {};
 let SKEY = '000';
 const setState = (flame, grapple) => { SKEY = flame ? (grapple ? '110' : '100') : '000'; };
 function legPath(A, B){ const ps = PATHSETS[SKEY]; return ps ? ps[A.id + '|' + B.id] || null : null; }
@@ -244,12 +249,12 @@ function move(A, B, canFling){
     const v0 = FLAME ? 8 + S.blastBoost : 8, tg = tRun(h, v0, TOP);
     // a jump that needs speed: time to build it up (if the run so far didn't already)
     const pre = vreq > 12 ? Math.max(0, (vreq * vreq - v0 * v0) / 225 - 0.6 * tg) : 0, tfall = fall(dn);
-    t = Math.max(tg + pre, tfall) + nRocket * 0.4 + nGrap * 1.0 + wall / 5.3 + Math.max(0, Math.ceil(wall / 35) - 1) * S.reload + ride + (ru > 2 ? 0.5 : 0);
+    t = (MANUAL[B.id] !== undefined && MANUAL_T[B.id] ? S[MANUAL_T[B.id]] : 0) + Math.max(tg + pre, tfall) + nRocket * 0.4 + nGrap * 1.0 + wall / 5.3 + Math.max(0, Math.ceil(wall / 35) - 1) * S.reload + ride + (ru > 2 ? 0.5 : 0);
     how = tfall > tg + pre && dn > 6 ? 'fall' : 'bhop';
   }
-  // a prop fling flies the straight line: allowed where the leg is possible anyway or the flight line is clear in the scan
+  // a prop fling: only where the start is under open sky and the whole flight line misses every collision triangle
   const ds = dist2(a, b);
-  if (canFling && ds >= S.flingMin && (P || FLINGOK.has(A.id + '|' + B.id))){
+  if (canFling && S.allowFling && ds >= S.flingMin && MANUAL[B.id] === undefined && FLINGOK.has(A.id + '|' + B.id)){
     let extra = 0;
     if (!S.carry){ const np = nearestProp(a); extra = isFinite(np) && np < 120 ? bhopTime(np * S.path) : Infinity; }
     let tf = S.flingSetup + extra + ds * 1.05 / S.fling;
@@ -269,7 +274,15 @@ function floyd(nodes, edges, canFling, portal, flame){
   for (const [a, b, c, how, nm, isPortal] of edges) if ((portal || !isPortal) && c < D[a*N+b]){ D[a*N+b] = c; NX[a*N+b] = b; H[a*N+b] = how + ':' + nm; }
   for (let k = 0; k < N; k++) for (let i = 0; i < N; i++){ const dik = D[i*N+k]; if (dik === Infinity) continue;
     for (let j = 0; j < N; j++){ const v = dik + D[k*N+j]; if (v < D[i*N+j]){ D[i*N+j] = v; NX[i*N+j] = NX[i*N+k]; } } }
-  return {D, NX, H, fling: canFling, flame};
+  // the last Fungal Shrine each shortest path walks past (you save there on the way)
+  const LS = new Int16Array(N*N).fill(-1), PS = PASSES[SKEY] || {};
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ if (!isFinite(D[i*N+j]) || i === j) continue;
+    let a = i, ls = nodes[i].kind === 'shrine' ? nodes[i].cp : -1, g = 0;
+    while (a !== j && g++ < 200){ const b = NX[a*N+j]; if (b < 0) break; const h = H[a*N+b] || '';
+      if (!h.includes(':') && h !== 'fling'){ const q = PS[nodes[a].id + '|' + nodes[b].id]; if (q !== undefined && q >= 0) ls = q; }
+      if (nodes[b].kind === 'shrine') ls = nodes[b].cp; a = b; }
+    LS[i*N+j] = ls; }
+  return {D, NX, H, LS, fling: canFling, flame};
 }
 function buildGraph(){
   const nodes = [], targets = [];
@@ -282,12 +295,14 @@ function buildGraph(){
     targets.push(byKey[t.key].i);
   }
   let grapple = -1;
-  if (!S.haveGrapple){ const g = add({id:'g', name:'Get the slime grapple (Hidden Toad)', p:DATA.toad, kind:'task', task:S.tToad, note:'Talk to the toad twice; prop flinging works from here on', key:'Grapple'}); targets.push(g.i); grapple = g.i; byKey.Grapple = g; }
+  if (!S.haveGrapple){ const g = add({id:'g', name:'Get the slime grapple (Hidden Toad)', p:DATA.toad, kind:'task', task:2 * S.chat, note:'Talk to the toad twice; prop flinging works from here on', key:'Grapple'}); targets.push(g.i); grapple = g.i; byKey.Grapple = g; }
   const prec = [];
   if (S.unlocks){
-    for (const u of DATA.unlocks){ if (S.haveFlame && (u.key === 'Seed' || u.key === 'Flame')) continue; const n = add({id:'u:' + u.key, name:u.name, p:u.p, kind:'task', task: u.task ? S[u.task] : 1, note:u.note, key:u.key}); targets.push(n.i); byKey[u.key] = n; }
+    for (const u of DATA.unlocks){ if (S.haveFlame && (u.key === 'Seed' || u.key === 'Flame')) continue; const n = add({id:'u:' + u.key, name:u.name, p:u.p, kind:'task', task: CHATS[u.key] ? CHATS[u.key] * S.chat : u.task ? S[u.task] : 1, note:u.note, key:u.key}); targets.push(n.i); byKey[u.key] = n; }
     for (const [a, b] of DATA.prec) if (byKey[a] && byKey[b]) prec.push([byKey[a].i, byKey[b].i]);
   }
+  const shrineNode = [];
+  DATA.checkpoints.forEach((c, ci) => { shrineNode[ci] = add({id:'cp:' + ci, name:'Fungal Shrine ' + (ci + 1), p:c.a, kind:'shrine', cp:ci}).i; });
   const edges = [];
   DATA.warps.forEach((w, wi) => {
     if (!w.active && w.name !== 'PurifyingWellPortal') return;
@@ -311,18 +326,25 @@ function buildGraph(){
     const F = S.haveGrapple ? 1 : f, P_ = puzzle < 0 ? 1 : po, FM = (S.haveFlame || flameAt < 0) ? 1 : fm;
     Ms[f][po][fm] = Ms[F][P_][FM];
   }
-  G = {nodes, targets, prec, N: nodes.length, Ms, start: start.i, grapple, puzzle, flame: flameAt};
+  G = {nodes, targets, prec, N: nodes.length, Ms, start: start.i, grapple, puzzle, flame: flameAt, shrineNode};
 }
 function path(M, i, j){ const out = [i]; let g = 0; while (i !== j && g++ < 500){ i = M.NX[i*G.N+j]; if (i < 0) break; out.push(i); } return out; }
 
 // ===================== solver =====================
+// each leg either goes straight there, or presses Q first and starts from the last shrine you saved at
 function walk(r, fn){
-  let prev = S.start === 'spawn' ? G.start : -1, fl = S.haveGrapple, po = G.puzzle < 0, fm = S.haveFlame || G.flame < 0;
-  for (const v of r){ const M = G.Ms[+fl][+po][+fm]; fn(prev, v, M); if (v === G.grapple) fl = true; if (v === G.puzzle) po = true; if (v === G.flame) fm = true; prev = v; }
+  let prev = S.start === 'spawn' ? G.start : -1, fl = S.haveGrapple, po = G.puzzle < 0, fm = S.haveFlame || G.flame < 0, cp = S.start === 'spawn' ? G.start : -1;
+  const N = G.N;
+  for (const v of r){ const M = G.Ms[+fl][+po][+fm];
+    let from = prev, death = false, leg = prev >= 0 ? M.D[prev*N+v] : 0;
+    if (prev >= 0 && S.allowDeath && cp >= 0 && cp !== prev){ const dd = S.death + (cp !== G.start ? S.save : 0) + M.D[cp*N+v]; if (dd < leg - 0.05){ from = cp; death = true; leg = dd; } }
+    fn(prev, v, M, from, death, leg);
+    if (from >= 0){ const ls = M.LS[from*N+v]; if (ls >= 0) cp = G.shrineNode[ls]; }
+    if (v === G.grapple) fl = true; if (v === G.puzzle) po = true; if (v === G.flame) fm = true; prev = v; }
 }
 function cost(r){
-  let c = 0; const {N, nodes} = G;
-  walk(r, (prev, v, M) => { if (prev >= 0){ const d = M.D[prev*N+v]; c += isFinite(d) ? d : 1e6; } c += (nodes[v].task || 0) + (nodes[v].kind === 'tooth' ? S.pickup : 0); });
+  let c = 0; const {nodes} = G;
+  walk(r, (prev, v, M, from, death, leg) => { if (prev >= 0) c += isFinite(leg) ? leg : 1e6; c += (nodes[v].task || 0) + (nodes[v].kind === 'tooth' ? S.pickup : 0); });
   return c;
 }
 function valid(r){ const pos = new Map(r.map((v, i) => [v, i])); for (const [a, b] of G.prec) if (pos.get(a) > pos.get(b)) return false; return true; }
@@ -392,10 +414,10 @@ function renderRoute(){
   legs = []; propsUsed = new Set(); propFor = {}; propShort = 0; let h = '', tooth = 0, run = 0;
   if (S.start === 'spawn') h += `<li data-i="${G.start}"><span class="num start">S</span><span class="nmx">Spawn</span><span class="t">0.0s</span><span class="how">by the Cartographer's house</span></li>`;
   for (const n of nodes) n.order = null;
-  walk(r, (prev, v, M) => {
-    const n = nodes[v], pth = prev < 0 ? [v] : path(M, prev, v), leg = prev < 0 ? 0 : M.D[prev*G.N+v];
+  walk(r, (prev, v, M, from, death, leg) => {
+    const n = nodes[v], pth = prev < 0 ? [v] : path(M, from, v);
     run += leg + (n.task || 0) + (n.kind === 'tooth' ? S.pickup : 0);
-    legs.push({from: prev, to: v, pth, M});
+    legs.push({from, prev, to: v, pth, M, death});
     let propNote = '';
     if (!S.carry) for (let k = 0; k + 1 < pth.length; k++){
       if ((M.H[pth[k]*G.N + pth[k+1]] || '') !== 'fling') continue;
@@ -406,12 +428,13 @@ function renderRoute(){
     }
     const isTooth = n.kind === 'tooth'; if (isTooth) tooth++;
     n.order = isTooth ? tooth : '★';
-    const how = (prev < 0 ? 'start here' : describe(M, pth) + ` · ${fmt(leg)}` + propNote) + (n.task ? ` · task ${fmt(n.task)}` : '') + (n.note ? ` · ${n.note}` : '');
+    const how = (prev < 0 ? 'start here' : (death ? `press Q → respawn at ${nodes[from].name} → ` : '') + describe(M, pth) + ` · ${fmt(leg)}` + propNote) + (n.task ? ` · task ${fmt(n.task)}` : '') + (n.note ? ` · ${n.note}` : '');
     h += `<li data-i="${v}"><span class="num ${isTooth ? '' : 'task'}">${n.order}</span><span class="nmx">${esc(n.name)}</span><span class="t">${fmt(run)}</span><span class="how">${esc(how)}</span></li>`;
   });
   $('route').innerHTML = h; $('total').textContent = fmt(total);
+  const deaths = legs.filter(l => l.death).length;
   const flings = legs.filter(l => describe(l.M, l.pth).includes('fling')).length;
-  $('subline').textContent = `${tooth} teeth · estimated · ${flings} prop-fling legs (${S.carry ? 'props kept' : propsUsed.size + ' props used' + (propShort ? `, ${propShort} without a spare prop` : '')}) · ${S.haveGrapple ? 'slime grapple from the start' : 'flinging unlocks at the Hidden Toad'} · ${S.haveFlame ? 'flame from the start' : 'blast jumps unlock with the Spectral Flame'}`;
+  $('subline').textContent = `${tooth} teeth · estimated · ${flings} prop-fling legs · ${deaths} Q-respawns (${S.carry ? 'props kept' : propsUsed.size + ' props used' + (propShort ? `, ${propShort} without a spare prop` : '')}) · ${S.haveGrapple ? 'slime grapple from the start' : 'flinging unlocks at the Hidden Toad'} · ${S.haveFlame ? 'flame from the start' : 'blast jumps unlock with the Spectral Flame'}`;
   const counts = {}; for (const v of r) if (nodes[v].kind === 'tooth') counts[nodes[v].zone] = (counts[nodes[v].zone] || 0) + 1;
   for (const b of $('areas').children) b.querySelector('.n').textContent = counts[b.dataset.z] || '';
 }
@@ -559,6 +582,7 @@ function stepCost(A, B, M){
 function buildRoute3D(){
   for (const o of [...groups.route.children]){ if (o.geometry !== geoArrow) o.geometry.dispose(); groups.route.remove(o); }
   for (const l of legs){
+    if (l.death){ const a = W(G.nodes[l.prev].p), b = W(G.nodes[l.from].p); if (a.distanceTo(b) < 900) arrowArc(groups.route, a.add(new THREE.Vector3(0, 1, 0)), b.add(new THREE.Vector3(0, 1, 0)), 0xffb347, 0.5, 1); }
     for (let k = 0; k + 1 < l.pth.length; k++){
       const A = G.nodes[l.pth[k]], B = G.nodes[l.pth[k+1]], h = l.M.H[A.i*G.N + B.i] || '';
       if (h.startsWith('door:') || h.startsWith('warp:')){
@@ -596,6 +620,7 @@ function buildTimeline(){
   let toothN = 0;
   for (const l of legs){
     const to = nodes[l.to], nm = to.kind === 'tooth' ? `tooth ${++toothN}, ${to.name}` : to.name;
+    if (l.death) seg('tp', S.death + (l.from !== G.start ? S.save : 0), [W(nodes[l.prev].p).add(new THREE.Vector3(0, 1, 0)), W(nodes[l.from].p).add(new THREE.Vector3(0, 1, 0))], `Press Q → respawn at <b>${esc(nodes[l.from].name)}</b>`, l.to);
     for (let k = 0; k + 1 < l.pth.length; k++){
       const A = nodes[l.pth[k]], B = nodes[l.pth[k+1]], h = l.M.H[A.i*G.N + B.i] || '', c = stepCost(A, B, l.M);
       if (h.includes(':')){
