@@ -1577,7 +1577,7 @@ namespace SpectralMapTools
         void TabSpeedrun()
         {
             Section("NEW RUN");
-            Hint("Turns the save slot you're playing on into a brand-new save (all progress, teeth, doors, dialogue, journal and checkpoints wiped; your character's look is kept), then reloads at spawn. The key asks for a second press so you can't do it by accident. A copy of the slot as it was goes to 'save backups/before last new run' each time.");
+            Hint("Turns the save slot you're playing on into a brand-new save (all progress, teeth, doors, dialogue, journal and checkpoints wiped; your character's look is kept), removes every object you spawned with the mod, then reloads at spawn. The key asks for a second press so you can't do it by accident. A copy of the slot as it was goes to 'save backups/before last new run' each time.");
             GUILayout.BeginHorizontal();
             if (Button("Start a new run now", true)) p.StartNewRun();
             GUILayout.EndHorizontal();

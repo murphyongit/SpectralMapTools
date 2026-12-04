@@ -90,13 +90,14 @@ namespace SpectralMapTools
                 Directory.CreateDirectory(bak);
                 foreach (var f in Directory.GetFiles(dir)) File.Copy(f, Path.Combine(bak, Path.GetFileName(f)), true);
                 foreach (var f in ProgressFiles) { var p = Path.Combine(dir, f); if (File.Exists(p)) File.Delete(p); }
+                try { ClearTvs(); } catch { }                                    // spawned practice objects are not part of a run
                 mOnSaveChange.Invoke(null, null);                               // every manager resets to a fresh save
                 var lm = fLmInstance.GetValue(null);
                 if (lm != null) mLoadScene.Invoke(lm, new object[] { SceneManager.GetActiveScene().name });
                 else SceneManager.LoadScene(SceneManager.GetActiveScene().name);
                 ResetTimer(); timerArmed = true;
                 bestTotal = 0; begsplatState = 0;
-                Say("New run: save slot " + (slot + 1) + " is now a fresh save" + (timerStartOnMove ? " · timer starts when you move" : ""));
+                Say("New run: save slot " + (slot + 1) + " is now a fresh save, spawned objects removed" + (timerStartOnMove ? " · timer starts when you move" : ""));
             }
             catch (Exception e) { Say("New run failed: " + e.Message); Debug.LogError("[SMT] new run: " + e); }
         }
