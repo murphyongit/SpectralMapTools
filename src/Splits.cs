@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -22,7 +23,8 @@ namespace SpectralMapTools
 
         // the route from Murphy's 19:47.7 run (4 Dec 2026): 22 teeth and the 8 items
         const string DefaultSplits =
-@"# Spectral Map Tools splits, in the order of Murphy's run (19:47.7, 4 Dec 2026). One split per line.
+@"# Spectral Map Tools splits, in the order of Murphy's PB (15:45.2, 8 Dec 2026). One split per line.
+# When you get a new personal best, this file is rewritten in the order you collected things in that run.
 # Reorder, remove or add lines in Notepad, save, then press 'Reload splits' in the Speedrun tab.
 #   tooth:<game tooth ID> = <name shown>
 #   item:<item ID> = <name shown>      (items: seed spectralflame slimehook sponge lichen moldmidi bezoar homunculus)
@@ -42,17 +44,17 @@ tooth:ShroomHouse = Shroom House
 tooth:spinningspirals = Spinning Spirals
 tooth:Bozot's Tooth = Bozot's Tooth
 item:moldmidi = Mold Midi
-tooth:GoreCastleStriker = Gore Castle Striker
-tooth:BluelightTemple = Bluelight Temple
 tooth:CartographerFinger = Cartographer Finger
 tooth:UnderTheCartographer'sHouse = Under the Cartographer's House
 tooth:ShroomWallVillage = Shroom Wall Village
-tooth:InsideTheMushroom = Inside the Mushroom
 tooth:RomoTooth = Romo's Tooth
+tooth:GoreCastleStriker = Gore Castle Striker
+tooth:BluelightTemple = Bluelight Temple
 tooth:ChallengeTube = Challenge Tube
-tooth:secretsporouscave = Secret Sporous Cave
 tooth:GlowingSpore = Glowing Spore
 tooth:BehindTheStrafePipe = Behind the Strafe Pipe
+tooth:secretsporouscave = Secret Sporous Cave
+tooth:InsideTheMushroom = Inside the Mushroom
 item:homunculus = Tortured Homunculus
 item:lichen = Lichen Branch
 tooth:AdvancedWallPurifyWell = Advanced Wall (Purify Well)
@@ -106,8 +108,27 @@ item:sponge = Fungal Sponge
                 lines.Add("TOTAL\t" + igt.ToString("0.000", CultureInfo.InvariantCulture));
                 File.WriteAllLines(PbPath, lines.ToArray());
                 foreach (var s in route) s.pb = s.time; pbTotal = igt;
+                SplitsFollowPb();
             }
             catch (Exception ex) { Debug.LogError("[SMT] pb: " + ex); }
+        }
+
+        // a new PB becomes the split order: the splits are put in the order they were collected in that run
+        void SplitsFollowPb()
+        {
+            try
+            {
+                var sorted = route.Select((s, i) => new { s, i }).OrderBy(x => x.s.time < 0 ? 1 : 0).ThenBy(x => x.s.time < 0 ? x.i : x.s.time).Select(x => x.s).ToList();
+                bool same = true; for (int i = 0; i < route.Count; i++) if (route[i] != sorted[i]) { same = false; break; }
+                if (same) return;
+                var header = File.Exists(SplitsPath) ? File.ReadAllLines(SplitsPath).TakeWhile(l => l.TrimStart().StartsWith("#") || l.Trim().Length == 0).ToList() : new List<string>();
+                var lines = new List<string>(header);
+                foreach (var s in sorted) lines.Add(s.kind + ":" + s.id + " = " + s.name);
+                File.WriteAllLines(SplitsPath, lines.ToArray());
+                route.Clear(); route.AddRange(sorted);
+                Say("Splits now follow your new PB's order");
+            }
+            catch (Exception ex) { Debug.LogError("[SMT] splits order: " + ex); }
         }
 
         public void ResetRouteSplits() { foreach (var s in route) s.time = -1f; }
